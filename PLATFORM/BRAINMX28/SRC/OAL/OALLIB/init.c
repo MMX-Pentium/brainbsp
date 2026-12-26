@@ -4,7 +4,9 @@
  * Clean-room OEMInit() for PW-SH1 (i.MX28).
  *
  * Hardware safety invariants:
- *   - NEVER calls OALInitCpuHclkClock() (no VDDD / PLL / CPU clock mutation).
+ *   - NEVER mutates PMU/VDDD/VDDIO/VDDA, PLL0, EMI (LPDDR), or LCDIF PIX clocks.
+ *     When BRAIN_CPU_454MHZ is enabled, safely adjusts only CPUFRAC/HBUS/DIV_CPU
+ *     after verifying EBOOT's VDDD rail, PLL0 power, and async EMI mode.
  *   - NEVER enables 4.5-second watchdog during bringup.
  *   - NEVER enables DVFC reschedule hooks.
  *   - NEVER writes HW_RTC_PERSISTENT0.
@@ -20,12 +22,168 @@
 #include "bsp.h"
 #include "pwsh1_board.h"
 
+extern BOOL OALBspArgsInit(VOID);
 extern VOID OALBspArgsPrint(VOID);
 
 PVOID pv_HWregCLKCTRL = NULL;
 PVOID pv_HWregPOWER   = NULL;
 PVOID pv_HWregDIGCTL  = NULL;
 PVOID pv_HWregRTC     = NULL;
+
+#ifdef BRAIN_CPU_454MHZ
+/*
+ * Safely raises CPU/HBUS from EBOOT's half-speed boot divider (240/120 MHz)
+ * to NXP's rated operating point supported by EBOOT's existing VDDD rail.
+ *
+ * Hardware safety invariants:
+ *   - NEVER modifies PMU/VDDD/VDDIO/VDDA, PLL0, EMI (LPDDR), or LCDIF PIX.
+ *   - Verifies stock EBOOT already powered PLL0 and left EMI in async mode
+ *     (EMI_SYNC_MODE_EN == 0) so HBUS divider changes cannot affect LPDDR.
+ *   - Selects CPUFRAC strictly within the existing VDDD rail:
+ *       * TRG >= 28 (>= 1.500 V): CPUFRAC=19 (454.7 MHz, HBUS=151.6 MHz)
+ *       * TRG 22..27 (1.350..1.475 V): CPUFRAC=22 (392.7 MHz, HBUS=130.9 MHz)
+ *       * TRG < 22 (< 1.350 V): skip boost
+ *   - Gates/updates/ungates HW_CLKCTRL_FRAC0 byte 0 ONLY (8-bit access) so
+ *     EMIFRAC/IO0/IO1 are never disturbed, and verifies all BUSY/STABLE polls
+ *     before clearing BYPASS_CPU.
+ */
+static VOID BrainBoostCpuClock454MHz(VOID)
+{
+    UINT32 vdddCtrl, vdddTrg, vdddMv, pll0Ctrl, emiCtrl, prevStable, poll;
+    UINT8 targetFrac;
+    BOOL ok;
+    volatile UINT8 *pFrac0Base;
+
+    if (pv_HWregCLKCTRL == NULL || pv_HWregPOWER == NULL)
+    {
+        return;
+    }
+
+    vdddCtrl = *(volatile UINT32 *)((volatile UINT8 *)pv_HWregPOWER + 0x40U);
+    vdddTrg  = vdddCtrl & 0x1FU;
+    vdddMv   = 800U + (vdddTrg * 25U);
+    if (vdddTrg >= 28U)
+    {
+        targetFrac = 19U; /* 454.736 MHz */
+    }
+    else if (vdddTrg >= 22U)
+    {
+        targetFrac = 22U; /* 392.727 MHz */
+    }
+    else
+    {
+        OALMSG(1, (L"[CLK] Skip CPU boost: VDDD TRG=%u (%u mV < 1350 mV)\r\n",
+                   vdddTrg, vdddMv));
+        return;
+    }
+
+    pll0Ctrl = HW_CLKCTRL_PLL0CTRL0_RD();
+    if ((pll0Ctrl & BM_CLKCTRL_PLL0CTRL0_POWER) == 0U)
+    {
+        OALMSG(1, (L"[CLK] Skip CPU boost: PLL0 not powered\r\n"));
+        return;
+    }
+
+    emiCtrl = HW_CLKCTRL_EMI_RD();
+    if ((emiCtrl & BM_CLKCTRL_EMI_SYNC_MODE_EN) != 0U)
+    {
+        OALMSG(1, (L"[CLK] Skip CPU boost: EMI is in HBUS sync mode\r\n"));
+        return;
+    }
+
+    /* Temporarily bypass CPU to 24 MHz XTAL while reprogramming dividers */
+    HW_CLKCTRL_CLKSEQ_SET(BM_CLKCTRL_CLKSEQ_BYPASS_CPU);
+    ok = FALSE;
+    for (poll = 0U; poll < 100000U; poll++)
+    {
+        if ((HW_CLKCTRL_CPU_RD() & BM_CLKCTRL_CPU_BUSY_REF_XTAL) == 0U)
+        {
+            ok = TRUE;
+            break;
+        }
+    }
+    if (!ok)
+    {
+        OALMSG(1, (L"[CLK] WARN: Timeout entering XTAL bypass, keeping EBOOT clocks\r\n"));
+        return;
+    }
+
+    /* Gate FRAC0 byte 0 ONLY, write target CPUFRAC, snapshot STABLE, ungate */
+    pFrac0Base = (volatile UINT8 *)pv_HWregCLKCTRL + 0x1B0U;
+    pFrac0Base[4] = 0x80U;                      /* HW_CLKCTRL_FRAC0_SET byte 0: CLKGATECPU=1 */
+    pFrac0Base[0] = (UINT8)(0x80U | targetFrac);
+    prevStable    = HW_CLKCTRL_FRAC0_RD() & BM_CLKCTRL_FRAC0_CPU_STABLE;
+    pFrac0Base[8] = 0x80U;                      /* HW_CLKCTRL_FRAC0_CLR byte 0: CLKGATECPU=0 */
+
+    ok = FALSE;
+    for (poll = 0U; poll < 100000U; poll++)
+    {
+        if ((HW_CLKCTRL_FRAC0_RD() & BM_CLKCTRL_FRAC0_CPU_STABLE) != prevStable)
+        {
+            ok = TRUE;
+            break;
+        }
+    }
+    if (!ok)
+    {
+        OALMSG(1, (L"[CLK] WARN: FRAC0 CPU_STABLE timeout (frac=%u), keeping XTAL bypass\r\n",
+                   (UINT32)targetFrac));
+        OALBspArgsInit();
+        return;
+    }
+
+    /* Set HBUS = CPU / 3 (<= 151.6 MHz <= 160 MHz spec) BEFORE un-dividing CPU */
+    HW_CLKCTRL_HBUS_WR(BF_CLKCTRL_HBUS_DIV(3));
+    ok = FALSE;
+    for (poll = 0U; poll < 100000U; poll++)
+    {
+        if ((HW_CLKCTRL_HBUS_RD() & BM_CLKCTRL_HBUS_ASM_BUSY) == 0U)
+        {
+            ok = TRUE;
+            break;
+        }
+    }
+    if (!ok)
+    {
+        OALMSG(1, (L"[CLK] WARN: HBUS ASM_BUSY timeout, keeping XTAL bypass\r\n"));
+        OALBspArgsInit();
+        return;
+    }
+
+    /* Set DIV_CPU = 1, keeping INTERRUPT_WAIT=1 and DIV_XTAL=1 */
+    HW_CLKCTRL_CPU_WR(BF_CLKCTRL_CPU_DIV_CPU(1) |
+                      BF_CLKCTRL_CPU_INTERRUPT_WAIT(1) |
+                      BF_CLKCTRL_CPU_DIV_XTAL(1));
+    ok = FALSE;
+    for (poll = 0U; poll < 100000U; poll++)
+    {
+        if ((HW_CLKCTRL_CPU_RD() & BM_CLKCTRL_CPU_BUSY_REF_CPU) == 0U)
+        {
+            ok = TRUE;
+            break;
+        }
+    }
+    if (!ok)
+    {
+        OALMSG(1, (L"[CLK] WARN: CPU BUSY_REF_CPU timeout, keeping XTAL bypass\r\n"));
+        OALBspArgsInit();
+        return;
+    }
+
+    /* Switch CPU back from XTAL bypass to ref_cpu */
+    HW_CLKCTRL_CLKSEQ_CLR(BM_CLKCTRL_CLKSEQ_BYPASS_CPU);
+    for (poll = 0U; poll < 4096U; poll++)
+    {
+        (void)HW_CLKCTRL_CPU_RD();
+    }
+
+    OALMSG(1, (L"[CLK] CPU boost OK (VDDD=%umV, CPUFRAC=%u, HBUS=CPU/3)\r\n",
+               vdddMv, (UINT32)targetFrac));
+
+    /* Refresh shared DDK_CLK_CONFIG with updated CPU/HBUS frequencies */
+    OALBspArgsInit();
+}
+#endif
 
 static VOID DumpBootTelemetry(VOID)
 {
@@ -82,6 +240,9 @@ VOID OEMInit(VOID)
     }
 
     DumpBootTelemetry();
+#ifdef BRAIN_CPU_454MHZ
+    BrainBoostCpuClock454MHz();
+#endif
     OALBspArgsPrint();
 
     dwNKDrWatsonSize = 0;

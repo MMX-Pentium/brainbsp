@@ -13,8 +13,8 @@
  *     HW_DIGCTL_MICROSECONDS (+0x0C0), HW_APBH_CH13_SEMA (+0x6F0), and software
  *     RMW on HW_LCDIF_VDCTRL3 (+0xA0) / HW_LCDIF_VDCTRL4 (+0xB0) (no HW SCT).
  *   - Renders GDI into a cached 800x480 RGB565 back buffer serialized via m_cs,
- *     then coalesces frames into uncached 0x47E00000 DMA buffer via a yielding
- *     refresh thread.
+ *     then coalesces dirty row spans into a cached DMA buffer at 0x47E00000
+ *     flushed with CacheRangeFlush(CACHE_SYNC_WRITEBACK) via a yielding thread.
  */
 
 #define DDI 1
@@ -141,6 +141,7 @@ private:
     volatile UINT8     *m_digctlBase;
     volatile UINT8     *m_apbhBase;
     UINT16             *m_dmaBufVa;
+    BOOL                m_dmaBufCached;
     UINT16             *m_drawBuf;
     BOOL                m_hwReady;
     BOOL                m_handoffDone;
@@ -148,6 +149,9 @@ private:
     BOOL                m_loggedFirstBlt;
     volatile BOOL       m_poweredOff;
     volatile LONG       m_dirty;
+    volatile LONG       m_forceFullDirty;
+    int                 m_dirtyYMin;
+    int                 m_dirtyYMax;
     UINT32              m_timeoutLogCount;
 
     HANDLE              m_hFlushEvent;
@@ -183,6 +187,7 @@ private:
     BOOL LcdifWriteByte(UINT8 payload, BOOL isData);
     BOOL InitLcdifMpu(VOID);
     BOOL EnsureHardwareOwned(VOID);
+    VOID AddDirtyRowsLocked(int yTop, int yBottom);
     VOID MarkDirty(VOID);
     VOID FlushFrameToLcd(VOID);
 
@@ -234,6 +239,7 @@ BrainGPE::BrainGPE()
       m_digctlBase(NULL),
       m_apbhBase(NULL),
       m_dmaBufVa(NULL),
+      m_dmaBufCached(FALSE),
       m_drawBuf(NULL),
       m_hwReady(FALSE),
       m_handoffDone(FALSE),
@@ -241,6 +247,9 @@ BrainGPE::BrainGPE()
       m_loggedFirstBlt(FALSE),
       m_poweredOff(FALSE),
       m_dirty(0),
+      m_forceFullDirty(0),
+      m_dirtyYMin(0),
+      m_dirtyYMax((int)PWSH1_LCD_HEIGHT),
       m_timeoutLogCount(0U),
       m_hFlushEvent(NULL),
       m_hStopEvent(NULL),
@@ -274,6 +283,9 @@ BrainGPE::BrainGPE()
 
 BrainGPE::~BrainGPE()
 {
+    BOOL workerStopped = TRUE;
+
+    m_poweredOff = TRUE;
     if (s_pBrainGpe == this)
     {
         s_pBrainGpe = NULL;
@@ -288,9 +300,14 @@ BrainGPE::~BrainGPE()
     }
     if (m_hRefreshThread != NULL)
     {
-        WaitForSingleObject(m_hRefreshThread, 1000);
+        workerStopped = (WaitForSingleObject(m_hRefreshThread, 2000) == WAIT_OBJECT_0);
         CloseHandle(m_hRefreshThread);
         m_hRefreshThread = NULL;
+    }
+    if (!workerStopped)
+    {
+        RETAILMSG(1, (L"[LCDGPE] WARN: RefreshThread did not exit in time; skipping unsafe unmap\r\n"));
+        return;
     }
     if (m_hFlushEvent != NULL)
     {
@@ -605,15 +622,24 @@ BOOL BrainGPE::Initialize(VOID)
     m_apbhBase = (volatile UINT8 *)MmMapIoSpace(pa, MX28_REG_MAP_SIZE, FALSE);
 
     pa.LowPart = PWSH1_DISPLAY_FB_PA;
-    m_dmaBufVa = (UINT16 *)MmMapIoSpace(pa, dmaMapBytes, FALSE);
+    m_dmaBufVa = (UINT16 *)MmMapIoSpace(pa, dmaMapBytes, TRUE);
+    if (m_dmaBufVa != NULL)
+    {
+        m_dmaBufCached = TRUE;
+    }
+    else
+    {
+        m_dmaBufVa = (UINT16 *)MmMapIoSpace(pa, dmaMapBytes, FALSE);
+        m_dmaBufCached = FALSE;
+    }
 
     m_drawBuf = (UINT16 *)VirtualAlloc(NULL, PWSH1_LCD_FRAME_BYTES,
                                        MEM_RESERVE | MEM_COMMIT, PAGE_READWRITE);
 
-    RETAILMSG(1, (L"[LCDGPE] Map lcdif=0x%08X clk=0x%08X dma=0x%08X draw=0x%08X early=%u\r\n",
+    RETAILMSG(1, (L"[LCDGPE] Map lcdif=0x%08X clk=0x%08X dma=0x%08X(c=%u) draw=0x%08X early=%u\r\n",
                   (DWORD)m_lcdifBase, (DWORD)m_clkBase,
-                  (DWORD)m_dmaBufVa, (DWORD)m_drawBuf,
-                  m_earlyWasActive ? 1U : 0U));
+                  (DWORD)m_dmaBufVa, m_dmaBufCached ? 1U : 0U,
+                  (DWORD)m_drawBuf, m_earlyWasActive ? 1U : 0U));
 
     if (m_lcdifBase == NULL || m_clkBase == NULL ||
         m_dmaBufVa == NULL || m_drawBuf == NULL)
@@ -649,15 +675,45 @@ BOOL BrainGPE::Initialize(VOID)
         RETAILMSG(1, (L"[LCDGPE] ERROR: CreateThread failed\r\n"));
         return FALSE;
     }
+    CeSetThreadPriority(m_hRefreshThread, 249);
 
     RETAILMSG(1, (L"[LCDGPE] Initialize OK -> waiting for GWES SetMode/Blt\r\n"));
     return TRUE;
 }
 
+VOID BrainGPE::AddDirtyRowsLocked(int yTop, int yBottom)
+{
+    if (yTop > yBottom)
+    {
+        int tmp = yTop;
+        yTop = yBottom;
+        yBottom = tmp;
+    }
+    if (yTop < 0)
+    {
+        yTop = 0;
+    }
+    if (yBottom > (int)PWSH1_LCD_HEIGHT)
+    {
+        yBottom = (int)PWSH1_LCD_HEIGHT;
+    }
+    if (yTop >= yBottom)
+    {
+        return;
+    }
+    if (yTop < m_dirtyYMin)
+    {
+        m_dirtyYMin = yTop;
+    }
+    if (yBottom > m_dirtyYMax)
+    {
+        m_dirtyYMax = yBottom;
+    }
+}
+
 VOID BrainGPE::MarkDirty(VOID)
 {
-    InterlockedExchange(&m_dirty, 1);
-    if (m_hFlushEvent != NULL)
+    if (InterlockedExchange(&m_dirty, 1) == 0 && m_hFlushEvent != NULL)
     {
         SetEvent(m_hFlushEvent);
     }
@@ -665,6 +721,10 @@ VOID BrainGPE::MarkDirty(VOID)
 
 VOID BrainGPE::FlushFrameToLcd(VOID)
 {
+    int yMin, yMax;
+    size_t rowOff = 0;
+    size_t copyBytes = 0;
+
     if (m_poweredOff || m_lcdifBase == NULL ||
         m_dmaBufVa == NULL || m_drawBuf == NULL)
     {
@@ -679,18 +739,51 @@ VOID BrainGPE::FlushFrameToLcd(VOID)
     /* Yield CPU while waiting for previous DMA frame to complete */
     if (!WaitRunIdleYielding(LCDIF_TIMEOUT_MS))
     {
-        if (!m_poweredOff && (m_timeoutLogCount < 8U || (m_timeoutLogCount & 0x3FU) == 0U))
+        if (!m_poweredOff)
         {
-            RETAILMSG(1, (L"[LCDGPE] WARNING: LCDIF DMA RUN timeout (#%u)\r\n",
-                          m_timeoutLogCount + 1U));
+            if (m_timeoutLogCount < 8U || (m_timeoutLogCount & 0x3FU) == 0U)
+            {
+                RETAILMSG(1, (L"[LCDGPE] WARNING: LCDIF DMA RUN timeout (#%u)\r\n",
+                              m_timeoutLogCount + 1U));
+            }
+            m_timeoutLogCount++;
+            /* Re-arm dirty flag so unflushed rows are retried on the next wake */
+            MarkDirty();
         }
-        m_timeoutLogCount++;
         return;
     }
 
     EnterCriticalSection(&m_cs);
-    memcpy(m_dmaBufVa, m_drawBuf, PWSH1_LCD_FRAME_BYTES);
+    if (InterlockedExchange(&m_forceFullDirty, 0) != 0)
+    {
+        m_dirtyYMin = 0;
+        m_dirtyYMax = (int)PWSH1_LCD_HEIGHT;
+    }
+    yMin = m_dirtyYMin;
+    yMax = m_dirtyYMax;
+    m_dirtyYMin = (int)PWSH1_LCD_HEIGHT;
+    m_dirtyYMax = 0;
+
+    if (yMin < yMax)
+    {
+        if (yMin < 0) yMin = 0;
+        if (yMax > (int)PWSH1_LCD_HEIGHT) yMax = (int)PWSH1_LCD_HEIGHT;
+        rowOff = (size_t)yMin * (size_t)PWSH1_LCD_WIDTH;
+        copyBytes = (size_t)(yMax - yMin) * (size_t)PWSH1_LCD_STRIDE_BYTES;
+        memcpy(m_dmaBufVa + rowOff, m_drawBuf + rowOff, copyBytes);
+    }
     LeaveCriticalSection(&m_cs);
+
+    if (copyBytes == 0)
+    {
+        return;
+    }
+
+    /* Write back dirty cached DMA rows to LPDDR outside m_cs before kicking LCDIF */
+    if (m_dmaBufCached)
+    {
+        CacheRangeFlush(m_dmaBufVa + rowOff, (DWORD)copyBytes, CACHE_SYNC_WRITEBACK);
+    }
 
     /* Re-check power state immediately before kicking hardware DMA */
     if (m_poweredOff)
@@ -698,12 +791,50 @@ VOID BrainGPE::FlushFrameToLcd(VOID)
         return;
     }
 
-    RegWr(m_lcdifBase, REG_LCDIF_CUR_BUF, PWSH1_DISPLAY_FB_PA);
-    RegWr(m_lcdifBase, REG_LCDIF_NEXT_BUF, PWSH1_DISPLAY_FB_PA);
-    RegWr(m_lcdifBase, REG_LCDIF_TRANSFER_COUNT,
-          (PWSH1_LCD_HEIGHT << 16) | PWSH1_LCD_WIDTH);
-    RegWr(m_lcdifBase, REG_LCDIF_CTRL_SET,
-          LCDIF_CTRL_MASTER | LCDIF_CTRL_DATA_SELECT | LCDIF_CTRL_RUN);
+    /* Program ILI9805 partial page window (0x2B PASET = yMin..yMax-1, 0x2C RAMWR)
+     * so small/medium UI updates transfer only dirty rows instead of all 480 rows.
+     * Always preserves CTRL1.RESET (bit 0) and 24 MHz PIX / 0x01010101 timing. */
+    {
+        UINT32 dirtyRows = (UINT32)(yMax - yMin);
+        UINT32 rowPhys   = PWSH1_DISPLAY_FB_PA + ((UINT32)yMin * PWSH1_LCD_STRIDE_BYTES);
+        UINT32 yEnd      = (UINT32)(yMax - 1);
+        BOOL cmdOk       = TRUE;
+
+        RegWr(m_lcdifBase, REG_LCDIF_CTRL_CLR, LCDIF_CTRL_MASTER | LCDIF_CTRL_DATA_SELECT);
+        RegWr(m_lcdifBase, REG_LCDIF_CTRL1_CLR, LCDIF_CTRL1_BYTE_PACK_MASK);
+        RegWr(m_lcdifBase, REG_LCDIF_CTRL1_SET, (0x3U << LCDIF_CTRL1_BYTE_PACK_SHIFT));
+
+        cmdOk = cmdOk && LcdifWriteByte(0x2BU, FALSE);
+        cmdOk = cmdOk && LcdifWriteByte((UINT8)(((UINT32)yMin >> 8) & 0xFFU), TRUE);
+        cmdOk = cmdOk && LcdifWriteByte((UINT8)((UINT32)yMin & 0xFFU), TRUE);
+        cmdOk = cmdOk && LcdifWriteByte((UINT8)((yEnd >> 8) & 0xFFU), TRUE);
+        cmdOk = cmdOk && LcdifWriteByte((UINT8)(yEnd & 0xFFU), TRUE);
+        cmdOk = cmdOk && LcdifWriteByte(0x2CU, FALSE);
+
+        RegWr(m_lcdifBase, REG_LCDIF_CTRL1_CLR, LCDIF_CTRL1_BYTE_PACK_MASK);
+        RegWr(m_lcdifBase, REG_LCDIF_CTRL1_SET, (0xFU << LCDIF_CTRL1_BYTE_PACK_SHIFT));
+        RegWr(m_lcdifBase, REG_LCDIF_CTRL_SET, LCDIF_CTRL_MASTER | LCDIF_CTRL_DATA_SELECT);
+
+        if (!cmdOk || m_poweredOff)
+        {
+            if (!cmdOk && !m_poweredOff)
+            {
+                /* Restore lost dirty span and schedule retry */
+                EnterCriticalSection(&m_cs);
+                AddDirtyRowsLocked(yMin, yMax);
+                LeaveCriticalSection(&m_cs);
+                MarkDirty();
+            }
+            return;
+        }
+
+        RegWr(m_lcdifBase, REG_LCDIF_CUR_BUF, rowPhys);
+        RegWr(m_lcdifBase, REG_LCDIF_NEXT_BUF, rowPhys);
+        RegWr(m_lcdifBase, REG_LCDIF_TRANSFER_COUNT,
+              (dirtyRows << 16) | PWSH1_LCD_WIDTH);
+        RegWr(m_lcdifBase, REG_LCDIF_CTRL_SET,
+              LCDIF_CTRL_MASTER | LCDIF_CTRL_DATA_SELECT | LCDIF_CTRL_RUN);
+    }
 }
 
 DWORD WINAPI BrainGPE::RefreshThreadProc(LPVOID lpParam)
@@ -729,6 +860,11 @@ VOID BrainGPE::RefreshLoop(VOID)
         {
             break;
         }
+        if (waitRes == WAIT_FAILED)
+        {
+            Sleep(50);
+            continue;
+        }
         if (m_poweredOff)
         {
             continue;
@@ -736,6 +872,10 @@ VOID BrainGPE::RefreshLoop(VOID)
 
         if (InterlockedExchange(&m_dirty, 0) != 0)
         {
+            /* Coalesce full window WM_PAINT bursts (12 ms) so widgets appear
+             * cleanly in one frame instead of piece-by-piece mid-paint flushes. */
+            Sleep(12);
+            InterlockedExchange(&m_dirty, 0);
             FlushFrameToLcd();
         }
     }
@@ -860,6 +1000,21 @@ SCODE BrainGPE::WrappedEmulatedBlt(GPEBltParms *pParms)
     {
         CursorDrawLocked();
     }
+    if (hitPrimaryDst)
+    {
+        if (pParms->prclDst != NULL)
+        {
+            AddDirtyRowsLocked(pParms->prclDst->top, pParms->prclDst->bottom);
+        }
+        else
+        {
+            AddDirtyRowsLocked(0, (int)PWSH1_LCD_HEIGHT);
+        }
+        if (hidCursor && m_cursorDrawn)
+        {
+            AddDirtyRowsLocked(m_cursorRect.top, m_cursorRect.bottom);
+        }
+    }
     LeaveCriticalSection(&m_cs);
 
     if (hitPrimaryDst)
@@ -896,6 +1051,22 @@ SCODE BrainGPE::WrappedEmulatedLine(GPELineParms *pParms)
     if (hidCursor)
     {
         CursorDrawLocked();
+    }
+    {
+        int dy;
+        /* Octants 0, 3, 4, 7 are X-major (horizontal lines have dN == 0 -> ~4 rows) */
+        if (pParms->iDir == 0 || pParms->iDir == 3 ||
+            pParms->iDir == 4 || pParms->iDir == 7)
+        {
+            dy = (pParms->dM > 0)
+                 ? (int)(((LONGLONG)pParms->cPels * (LONGLONG)pParms->dN) / (LONGLONG)pParms->dM) + 2
+                 : 2;
+        }
+        else
+        {
+            dy = (int)pParms->cPels + 2;
+        }
+        AddDirtyRowsLocked(pParms->yStart - dy, pParms->yStart + dy);
     }
     LeaveCriticalSection(&m_cs);
 
@@ -963,6 +1134,7 @@ SCODE BrainGPE::SetMode(int modeId, HPALETTE *pPaletteHandle)
     {
         memset(m_drawBuf, 0, PWSH1_LCD_FRAME_BYTES);
     }
+    AddDirtyRowsLocked(0, (int)PWSH1_LCD_HEIGHT);
     LeaveCriticalSection(&m_cs);
 
     RETAILMSG(1, (L"[LCDGPE] SetMode OK -> waiting for first GWES Blt\r\n"));
@@ -1040,7 +1212,15 @@ SCODE BrainGPE::SetPointerShape(GPESurf *pMask, GPESurf *pColorSurf,
     }
 
     EnterCriticalSection(&m_cs);
-    CursorEraseLocked();
+    {
+        BOOL hadCursor = m_cursorDrawn;
+        RECTL oldRect = m_cursorRect;
+        CursorEraseLocked();
+        if (hadCursor)
+        {
+            AddDirtyRowsLocked(oldRect.top, oldRect.bottom);
+        }
+    }
     m_cursorEnabled = FALSE;
 
     if (pMask != NULL && pMask->Buffer() != NULL)
@@ -1069,6 +1249,10 @@ SCODE BrainGPE::SetPointerShape(GPESurf *pMask, GPESurf *pColorSurf,
         }
         m_cursorEnabled = TRUE;
         CursorDrawLocked();
+        if (m_cursorDrawn)
+        {
+            AddDirtyRowsLocked(m_cursorRect.top, m_cursorRect.bottom);
+        }
     }
     LeaveCriticalSection(&m_cs);
 
@@ -1079,12 +1263,24 @@ SCODE BrainGPE::SetPointerShape(GPESurf *pMask, GPESurf *pColorSurf,
 SCODE BrainGPE::MovePointer(int x, int y)
 {
     EnterCriticalSection(&m_cs);
-    CursorEraseLocked();
+    {
+        BOOL hadCursor = m_cursorDrawn;
+        RECTL oldRect = m_cursorRect;
+        CursorEraseLocked();
+        if (hadCursor)
+        {
+            AddDirtyRowsLocked(oldRect.top, oldRect.bottom);
+        }
+    }
     m_cursorX = x;
     m_cursorY = y;
     if (x >= 0 && y >= 0)
     {
         CursorDrawLocked();
+        if (m_cursorDrawn)
+        {
+            AddDirtyRowsLocked(m_cursorRect.top, m_cursorRect.bottom);
+        }
     }
     LeaveCriticalSection(&m_cs);
 
@@ -1134,6 +1330,7 @@ VOID BrainGPE::PowerHandler(BOOL bOff)
     }
     else
     {
+        InterlockedExchange(&m_forceFullDirty, 1);
         InterlockedExchange(&m_dirty, 1);
     }
 }

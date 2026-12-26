@@ -13,9 +13,15 @@
     <PlatformDirectory>BRAINMX28</PlatformDirectory>
     <CpuId>Cpu:ARMV4I</CpuId>
     <BspItemId>Item:BrainBSP:EarlyLcdConsole:BRAINMX28</BspItemId>
+    <BspItemId>Item:BrainBSP:CpuBoost454MHz:BRAINMX28</BspItemId>
     <BspItemId>Item:BrainBSP:Display8080:BRAINMX28</BspItemId>
+    <BspItemId>Item:BrainBSP:I2CBus2:BRAINMX28</BspItemId>
+    <BspItemId>Item:BrainBSP:BrainKbdI2C:BRAINMX28</BspItemId>
+    <BspItemId>Item:BrainBSP:Lradc:BRAINMX28</BspItemId>
+    <BspItemId>Item:BrainBSP:Touch4Wire:BRAINMX28</BspItemId>
     <BspItemId>Item:BrainBSP:BringupDiag:BRAINMX28</BspItemId>
     <BspItemId>Item:BrainBSP:M4DispTest:BRAINMX28</BspItemId>
+    <BspItemId>Item:BrainBSP:M5InputTest:BRAINMX28</BspItemId>
   </Bsp>
   <Item Id="Item:BrainBSP:EarlyLcdConsole:BRAINMX28">
     <Title>Early LCD Boot Console (No-UART Debug)</Title>
@@ -24,6 +30,14 @@
     <Variable>BSP_BRAIN_EARLY_LCD</Variable>
     <SupportedCpuId>Cpu:ARMV4I</SupportedCpuId>
     <Location>Device Drivers\Diagnostics</Location>
+  </Item>
+  <Item Id="Item:BrainBSP:CpuBoost454MHz:BRAINMX28">
+    <Title>PW-SH1 Safe CPU 454.7 MHz / HBUS 151.6 MHz Boost</Title>
+    <Description>Raises CPU/HBUS dividers from EBOOT 240/120 MHz without touching PMU, PLL0, or LPDDR</Description>
+    <Type>BspSpecific</Type>
+    <Variable>BSP_BRAIN_CPU_454MHZ</Variable>
+    <SupportedCpuId>Cpu:ARMV4I</SupportedCpuId>
+    <Location>Core OS Services</Location>
   </Item>
   <Item Id="Item:BrainBSP:BringupDiag:BRAINMX28">
     <Title>Brain Bringup Diagnostic App</Title>
@@ -50,6 +64,51 @@
     <Variable>BSP_BRAIN_M4_TEST</Variable>
     <SupportedCpuId>Cpu:ARMV4I</SupportedCpuId>
     <Module>m4_disp_test.exe</Module>
+    <Location>Device Drivers\Diagnostics</Location>
+  </Item>
+  <Item Id="Item:BrainBSP:I2CBus2:BRAINMX28">
+    <Title>PW-SH1 I2C1 Bus Driver (I2C2: on PWM0/PWM1 3.3V)</Title>
+    <Description>i.MX28 I2C1 host controller driver configured for PW-SH1 keyboard bus</Description>
+    <Type>BspSpecific</Type>
+    <Variable>BSP_I2CBUS2</Variable>
+    <SupportedCpuId>Cpu:ARMV4I</SupportedCpuId>
+    <Module>i2c.dll</Module>
+    <Location>Device Drivers\I2C</Location>
+  </Item>
+  <Item Id="Item:BrainBSP:BrainKbdI2C:BRAINMX28">
+    <Title>PW-SH1 I2C1 Keyboard Driver (BKB1:)</Title>
+    <Description>Clean-room MIT keyboard stream driver for SHARP Brain PW-SH1 I2C MCU (0x28, GPIO4_2 IRQ)</Description>
+    <Type>BspSpecific</Type>
+    <Variable>BSP_BRAIN_KBD_I2C</Variable>
+    <SupportedCpuId>Cpu:ARMV4I</SupportedCpuId>
+    <Module>kbd_brain.dll</Module>
+    <Location>Device Drivers\Input Devices</Location>
+  </Item>
+  <Item Id="Item:BrainBSP:Lradc:BRAINMX28">
+    <Title>i.MX28 LRADC Base Driver (LDC1:, Optional)</Title>
+    <Description>Optional PDK1_9 LRADC stream driver (mutually exclusive with standalone BSP_BRAIN_TOUCH_4WIRE; EVK keypad stays disabled)</Description>
+    <Type>BspSpecific</Type>
+    <Variable>BSP_LRADC</Variable>
+    <SupportedCpuId>Cpu:ARMV4I</SupportedCpuId>
+    <Module>lradc.dll</Module>
+    <Location>Device Drivers\Input Devices</Location>
+  </Item>
+  <Item Id="Item:BrainBSP:Touch4Wire:BRAINMX28">
+    <Title>PW-SH1 4-Wire Resistive Touch &amp; Bezel Soft-Buttons Driver</Title>
+    <Description>Clean-room MIT single-IRQ i.MX28 LRADC 4-wire touchscreen driver (800x480 + 7 right-bezel soft-keys)</Description>
+    <Type>BspSpecific</Type>
+    <Variable>BSP_BRAIN_TOUCH_4WIRE</Variable>
+    <SupportedCpuId>Cpu:ARMV4I</SupportedCpuId>
+    <Module>touch.dll</Module>
+    <Location>Device Drivers\Input Devices</Location>
+  </Item>
+  <Item Id="Item:BrainBSP:M5InputTest:BRAINMX28">
+    <Title>Brain M5 Japanese IME, Keyboard &amp; Touch Verifier</Title>
+    <Description>Interactive Japanese font/IME 3.1, BKB1 keyboard stats, touch pad and TouchCalibrate verifier</Description>
+    <Type>BspSpecific</Type>
+    <Variable>BSP_BRAIN_M5_TEST</Variable>
+    <SupportedCpuId>Cpu:ARMV4I</SupportedCpuId>
+    <Module>m5_input_test.exe</Module>
     <Location>Device Drivers\Diagnostics</Location>
   </Item>
 </CatalogFile>

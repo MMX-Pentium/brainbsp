@@ -16,9 +16,19 @@ set PRJ_ENABLE_FSREGHIVE=
 @REM Brain-specific features
 set BSP_BRAIN_BOARD_PWSH1=1
 set BSP_BRAIN_EARLY_LCD=1
+set BSP_BRAIN_CPU_454MHZ=
 set BSP_BRAIN_DISPLAY_8080=
 set BSP_BRAIN_BRINGUP_DIAG=1
 set BSP_BRAIN_M4_TEST=
+set BSP_BRAIN_M5_TEST=
+
+@REM M5 input peripherals (disabled by default for BrainBringup; enabled in BrainDesktop)
+set BSP_I2CBUS1=
+set BSP_I2CBUS2=
+set BSP_LRADC=
+set BSP_BRAIN_TOUCH_4WIRE=
+set BSP_BRAIN_KBD_I2C=
+set BSP_KEYBD_JPN1=
 
 @REM Safety: Never enable EVK SDHC1 (SSP0 = internal eMMC)
 set BSP_SSP1_SDHC=

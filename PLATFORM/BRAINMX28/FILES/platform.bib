@@ -9,7 +9,32 @@ MODULES
 IF BSP_NOCSPDDK !
     cspddk.dll      $(_FLATRELEASEDIR)\cspddk.dll                NK SHK
 ENDIF
+IF BSP_BRAIN_TOUCH_4WIRE !
+IF BSP_LRADC
+    lradc.dll       $(_FLATRELEASEDIR)\lradc.dll                 NK SHK
+ENDIF
+ENDIF
+IF BSP_I2CBUS2
+    i2c.dll         $(_FLATRELEASEDIR)\i2c.dll                   NK SHK
+ENDIF
+IF BSP_BRAIN_KBD_I2C
+    kbd_brain.dll   $(_FLATRELEASEDIR)\kbd_brain.dll             NK SHK
+ENDIF
 ; @CESYSGEN ENDIF CE_MODULES_DEVICE
+
+; @CESYSGEN IF CE_MODULES_KEYBD
+; KbdNopJpn2.dll exports BOTH IL_00000411 and PS2_AT_00000411 (JIS 106/109).
+IF BSP_BRAIN_KBD_I2C
+    kbdmouse.dll    $(_FLATRELEASEDIR)\KbdNopJpn2.dll            NK SHK
+ENDIF
+; @CESYSGEN ENDIF CE_MODULES_KEYBD
+
+; @CESYSGEN IF CE_MODULES_POINTER
+IF BSP_BRAIN_TOUCH_4WIRE
+    k.touch.dll     $(_FLATRELEASEDIR)\lradc_touch.dll           NK SHK
+    touch.dll       $(_FLATRELEASEDIR)\lradc_touch.dll           NK SH
+ENDIF
+; @CESYSGEN ENDIF CE_MODULES_POINTER
 
 ; @CESYSGEN IF CE_MODULES_DISPLAY
 IF BSP_BRAIN_DISPLAY_8080
@@ -23,6 +48,10 @@ ENDIF
 
 IF BSP_BRAIN_M4_TEST
     m4_disp_test.exe $(_FLATRELEASEDIR)\m4_disp_test.exe         NK S
+ENDIF
+
+IF BSP_BRAIN_M5_TEST
+    m5_input_test.exe $(_FLATRELEASEDIR)\m5_input_test.exe       NK S
 ENDIF
 
 FILES

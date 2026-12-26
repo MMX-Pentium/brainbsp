@@ -9,8 +9,16 @@
     <Feature Name="Item" CatalogItemId="Item:MS:sysgen_console" />
     <Feature Name="Item" CatalogItemId="Item:MS:sysgen_cmd" />
     <Feature Name="Item" CatalogItemId="Item:MS:sysgen_cursor" />
+    <Feature Name="Item" CatalogItemId="Item:MS:sysgen_touch" />
+    <Feature Name="Item" CatalogItemId="Item:MS:sysgen_kbd_japanese" />
+    <Feature Name="Item" CatalogItemId="Item:MS:sysgen_ac3_font" />
     <Feature Name="Item" CatalogItemId="Item:MS:sysgen_fonts_tahoma_1_08" />
     <Feature Name="Item" CatalogItemId="Item:MS:sysgen_fonts_cour_1_30" />
+    <Feature Name="Item" CatalogItemId="Item:MS:sysgen_fonts_msgothic_1_70" />
+    <Feature Name="Item" CatalogItemId="Item:MS:sysgen_imejpn" />
+    <Feature Name="Item" CatalogItemId="Item:MS:sysgen_imejpn_db_compact" />
+    <Feature Name="Item" CatalogItemId="Item:MS:sysgen_imejpn_systray" />
+    <Feature Name="Item" CatalogItemId="Item:MS:sysgen_pword" />
     <Feature Name="Item" CatalogItemId="Item:MS:sysgen_gdi_alphablend" />
     <Feature Name="Item" CatalogItemId="Item:MS:sysgen_gradfill" />
   </FeatureCollection>
@@ -26,13 +34,22 @@
       </BuildOptionCollection>
       <StringDictionary Name="EnvironmentVariables">
         <Entry Name="BSP_NODISPLAY" Value="" />
+        <Entry Name="BSP_BRAIN_CPU_454MHZ" Value="1" />
         <Entry Name="BSP_BRAIN_DISPLAY_8080" Value="1" />
+        <Entry Name="BSP_I2CBUS2" Value="1" />
+        <Entry Name="BSP_BRAIN_KBD_I2C" Value="1" />
+        <Entry Name="BSP_KEYBD_JPN1" Value="" />
+        <Entry Name="BSP_LRADC" Value="" />
+        <Entry Name="BSP_NOTOUCH" Value="" />
+        <Entry Name="BSP_BRAIN_TOUCH_4WIRE" Value="1" />
+        <Entry Name="BSP_NOKEYPAD" Value="1" />
         <Entry Name="BSP_BRAIN_BRINGUP_DIAG" Value="" />
-        <Entry Name="BSP_BRAIN_M4_TEST" Value="1" />
+        <Entry Name="BSP_BRAIN_M4_TEST" Value="" />
+        <Entry Name="BSP_BRAIN_M5_TEST" Value="1" />
       </StringDictionary>
-      <LocaleInfo Name="LocaleInformation" UseStrictLocalization="False" LocalizeTheBuild="True" DefaultLocale="1033">
+      <LocaleInfo Name="LocaleInformation" UseStrictLocalization="False" LocalizeTheBuild="True" DefaultLocale="1041">
         <LocaleCollection Name="Locales" EnforceUniqueItems="False">
-          <Locale Name="Item" LCID="1033" DefaultCodePage="1252" DefaultEbcdicCodePage="37" DefaultMacCodePage="10000" DefaultOemCodePage="437" />
+          <Locale Name="Item" LCID="1041" DefaultCodePage="932" DefaultEbcdicCodePage="20290" DefaultMacCodePage="10001" DefaultOemCodePage="932" />
         </LocaleCollection>
         <CodePageCollection Name="CodePages" EnforceUniqueItems="False" />
       </LocaleInfo>
@@ -52,13 +69,22 @@
       </BuildOptionCollection>
       <StringDictionary Name="EnvironmentVariables">
         <Entry Name="BSP_NODISPLAY" Value="" />
+        <Entry Name="BSP_BRAIN_CPU_454MHZ" Value="1" />
         <Entry Name="BSP_BRAIN_DISPLAY_8080" Value="1" />
+        <Entry Name="BSP_I2CBUS2" Value="1" />
+        <Entry Name="BSP_BRAIN_KBD_I2C" Value="1" />
+        <Entry Name="BSP_KEYBD_JPN1" Value="" />
+        <Entry Name="BSP_LRADC" Value="" />
+        <Entry Name="BSP_NOTOUCH" Value="" />
+        <Entry Name="BSP_BRAIN_TOUCH_4WIRE" Value="1" />
+        <Entry Name="BSP_NOKEYPAD" Value="1" />
         <Entry Name="BSP_BRAIN_BRINGUP_DIAG" Value="" />
-        <Entry Name="BSP_BRAIN_M4_TEST" Value="1" />
+        <Entry Name="BSP_BRAIN_M4_TEST" Value="" />
+        <Entry Name="BSP_BRAIN_M5_TEST" Value="1" />
       </StringDictionary>
-      <LocaleInfo Name="LocaleInformation" UseStrictLocalization="False" LocalizeTheBuild="True" DefaultLocale="1033">
+      <LocaleInfo Name="LocaleInformation" UseStrictLocalization="False" LocalizeTheBuild="True" DefaultLocale="1041">
         <LocaleCollection Name="Locales" EnforceUniqueItems="False">
-          <Locale Name="Item" LCID="1033" DefaultCodePage="1252" DefaultEbcdicCodePage="37" DefaultMacCodePage="10000" DefaultOemCodePage="437" />
+          <Locale Name="Item" LCID="1041" DefaultCodePage="932" DefaultEbcdicCodePage="20290" DefaultMacCodePage="10001" DefaultOemCodePage="932" />
         </LocaleCollection>
         <CodePageCollection Name="CodePages" EnforceUniqueItems="False" />
       </LocaleInfo>

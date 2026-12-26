@@ -1,0 +1,26 @@
+!if 0
+MIT License - SHARP Brain CE 6.0 BSP (BRAINMX28)
+Clean-room single-IRQ 4-wire LRADC touch driver (links only CE 6.0 tchmdd + tch_cal).
+!endif
+
+!IF "$(BSP_BRAIN_TOUCH_4WIRE)" != "1"
+SKIPBUILD=1
+!ENDIF
+
+TARGETNAME=lradc_touch
+RELEASETYPE=PLATFORM
+TARGETTYPE=DYNLINK
+
+DEFFILE=$(_COMMONOAKROOT)\inc\touch.def
+PREPROCESSDEFFILE=1
+
+TARGETLIBS= \
+    $(_SYSGENOAKROOT)\lib\$(_CPUINDPATH)\ceddk.lib   \
+    $(_SYSGENSDKROOT)\lib\$(_CPUINDPATH)\coredll.lib
+
+SOURCELIBS= \
+    $(_SYSGENOAKROOT)\lib\$(_CPUINDPATH)\tch_cal.lib \
+    $(_SYSGENOAKROOT)\lib\$(_CPUINDPATH)\tchmdd.lib
+
+SOURCES=\
+    touch_brain_lradc.c

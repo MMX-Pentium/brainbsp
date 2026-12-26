@@ -3,13 +3,43 @@
 ; Internal eMMC (SSP0 / SDHC1) is NEVER registered. Auto-format is strictly disabled.
 
 ; @CESYSGEN IF CE_MODULES_DEVICE
+; NOTE: cspddk.dll exports naked Init/Deinit (NO Prefix!). Omitting "Prefix"
+; ensures devmgr calls cspddk.dll!Init() -> ApbhDmaInit() + ApbxDmaInit() at Order=0.
 IF BSP_NOCSPDDK !
 [HKEY_LOCAL_MACHINE\Drivers\BuiltIn\CSPDDK]
-    "Prefix"="DDK"
     "Dll"="cspddk.dll"
-    "Index"=dword:1
     "Order"=dword:0
-    "Flags"=dword:0
+ENDIF
+
+; Optional PDK1_9 LRADC base driver (mutually exclusive with standalone
+; BSP_BRAIN_TOUCH_4WIRE, which owns HW_LRADC directly).
+; EVK keypad.dll is NEVER registered (BSP_NOKEYPAD=1) to prevent LRADC contention.
+IF BSP_BRAIN_TOUCH_4WIRE !
+IF BSP_LRADC
+[HKEY_LOCAL_MACHINE\Drivers\BuiltIn\LRADC]
+    "Prefix"="LDC"
+    "Dll"="lradc.dll"
+    "Index"=dword:1
+    "Order"=dword:2
+ENDIF
+ENDIF
+
+; Hardware I2C1 (PDK1_9 I2C2:, PWM0/PWM1 MODE_01 3.3V) for PW-SH1 keyboard MCU
+IF BSP_I2CBUS2
+[HKEY_LOCAL_MACHINE\Drivers\BuiltIn\I2C2]
+    "Prefix"="I2C"
+    "Dll"="i2c.dll"
+    "Index"=dword:2
+    "Order"=dword:3
+ENDIF
+
+; Clean-room PW-SH1 I2C1 keyboard stream driver (BKB1:)
+IF BSP_BRAIN_KBD_I2C
+[HKEY_LOCAL_MACHINE\Drivers\BuiltIn\BrainKbd]
+    "Prefix"="BKB"
+    "Dll"="kbd_brain.dll"
+    "Index"=dword:1
+    "Order"=dword:20
 ENDIF
 ; @CESYSGEN ENDIF CE_MODULES_DEVICE
 
@@ -64,8 +94,64 @@ IF BSP_BRAIN_DISPLAY_8080
 
 [HKEY_LOCAL_MACHINE\System\GDI\Rotation]
     "Angle"=dword:0
+
+; Expand GDI glyph cache from 20 KiB default (0x5000) to 256 KiB (0x40000) so
+; Japanese msgothic.ac3 glyphs stay cached in RAM instead of re-decompressing.
+[HKEY_LOCAL_MACHINE\SYSTEM\GDI\GLYPHCACHE]
+    "limit"=dword:40000
 ENDIF
 ; @CESYSGEN ENDIF CE_MODULES_DISPLAY
+
+; Japanese 106/109 NOP keyboard driver (kbdmouse.dll = KbdNopJpn2.dll,
+; exporting IL_00000411 + PS2_AT_00000411).
+; Do NOT overwrite HKCU\Keyboard Layout\Preload so common.reg keeps e0010411 (IME 3.1).
+; Override IME Hot Key 00000030 KM to 0x0400 (MOD_IGNORE_ALL_MODIFIER) so bare
+; VK_KANJI (0x19) from PW-SH1 Memo / Sym+Fn toggles IME 3.1 without Alt.
+; @CESYSGEN IF CE_MODULES_KEYBD
+IF BSP_BRAIN_KBD_I2C
+[HKEY_LOCAL_MACHINE\HARDWARE\DEVICEMAP\KEYBD]
+    "DriverName"="kbdmouse.dll"
+    "Keyboard Type"=dword:7
+    "Keyboard SubType"=dword:2
+    "Keyboard Function Keys"=dword:c
+    "Keyboard Layout"="00000411"
+
+[HKEY_LOCAL_MACHINE\SYSTEM\CurrentControlSet\Control\Layouts\00000411]
+    "Layout File"="kbdmouse.dll"
+    "Layout Text"="Japanese"
+    "PS2_AT"="kbdmouse.dll"
+
+[HKEY_CURRENT_USER\Control Panel\Input Method\Hot Keys\00000030]
+    "VK"=dword:19
+    "KM"=dword:0400
+    "Ime"=dword:e0010411
+ENDIF
+; @CESYSGEN ENDIF CE_MODULES_KEYBD
+
+; Clean-room MIT 4-wire LRADC resistive touchscreen (PW-SH1: left ~88% active
+; 800x480 LCD calibrated on real HW; right ~12% bezel soft-buttons
+; rawX >= 3600 [0x0E10]). Refine active area on real hardware via Ctrl+K.
+; @CESYSGEN IF CE_MODULES_POINTER
+IF BSP_BRAIN_TOUCH_4WIRE
+[HKEY_LOCAL_MACHINE\HARDWARE\DEVICEMAP\TOUCH]
+    "DriverName"="touch.dll"
+    "MaxCalError"=dword:30
+    "CalibrationData"="1890,2052 856,3140 869,1040 2968,1040 2955,3140 "
+    "SoftKeyEnable"=dword:1
+    "SoftKeyRawXMin"=dword:00000E10
+    "SoftKeyRawYTop"=dword:00000F0A
+    "SoftKeyRawYBot"=dword:000000FA
+
+[HKEY_LOCAL_MACHINE\Software\Microsoft\Welcome]
+    "Disable"=dword:FFFFFFFF
+ENDIF
+; @CESYSGEN ENDIF CE_MODULES_POINTER
+
+; Default Japanese time zone (JST) when Japanese desktop layout is active
+IF BSP_BRAIN_KBD_I2C
+[HKEY_LOCAL_MACHINE\Time Zones]
+    "Default"="Tokyo Standard Time"
+ENDIF
 
 ; Auto-launch user-mode bringup diagnostic verifier
 IF BSP_BRAIN_BRINGUP_DIAG
@@ -79,4 +165,11 @@ IF BSP_BRAIN_M4_TEST
 [HKEY_LOCAL_MACHINE\Init]
     "Launch95"="m4_disp_test.exe"
     "Depend95"=hex:14,00,1e,00,32,00
+ENDIF
+
+; Auto-launch M5 Japanese IME, Keyboard & Touch verifier over Standard Shell
+IF BSP_BRAIN_M5_TEST
+[HKEY_LOCAL_MACHINE\Init]
+    "Launch96"="m5_input_test.exe"
+    "Depend96"=hex:14,00,1e,00,32,00
 ENDIF

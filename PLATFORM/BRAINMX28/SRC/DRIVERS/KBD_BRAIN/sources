@@ -1,0 +1,26 @@
+!if 0
+MIT License - SHARP Brain CE 6.0 BSP (BRAINMX28)
+!endif
+
+!IF "$(BSP_BRAIN_KBD_I2C)" != "1"
+SKIPBUILD=1
+!ENDIF
+
+TARGETNAME=kbd_brain
+TARGETTYPE=DYNLINK
+RELEASETYPE=PLATFORM
+DEFFILE=kbd_brain.def
+DLLENTRY=_DllMainCRTStartup
+
+# Put MX28 SOC INC first so MX28_FSL_V2_PDK1_9\INC\i2cbus.h (without byAddr)
+# is included instead of COMMON_FSL_V2_PDK1_9\INC\i2cbus.h!
+INCLUDES=$(_PLATFORMROOT)\common\src\soc\$(_SOCDIR)\inc;$(_TARGETPLATROOT)\SRC\BOARD\PWSH1;$(_TARGETPLATROOT)\SRC\INC;$(INCLUDES)
+
+TARGETLIBS=\
+    $(_SYSGENSDKROOT)\lib\$(_CPUINDPATH)\coredll.lib \
+    $(_SYSGENOAKROOT)\lib\$(_CPUINDPATH)\ceddk.lib \
+    $(_TARGETPLATROOT)\lib\$(_CPUDEPPATH)\cspddk.lib
+
+SOURCES=\
+    brain_kbd_proto.c \
+    kbd_brain.c

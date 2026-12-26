@@ -1,4 +1,5 @@
 # MIT License - SHARP Brain CE 6.0 BSP (BRAINMX28)
 DIRS= \
     BRINGUP_DIAG \
-    M4_DISP_TEST
+    M4_DISP_TEST \
+    M5_INPUT_TEST

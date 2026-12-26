@@ -1,0 +1,18 @@
+!if 0
+MIT License - SHARP Brain CE 6.0 BSP (BRAINMX28)
+!endif
+
+!IF "$(BSP_BRAIN_M5_TEST)" != "1"
+SKIPBUILD=1
+!ENDIF
+
+TARGETNAME=m5_input_test
+TARGETTYPE=PROGRAM
+RELEASETYPE=PLATFORM
+EXEENTRY=WinMainCRTStartup
+
+TARGETLIBS=\
+    $(_SYSGENSDKROOT)\lib\$(_CPUINDPATH)\coredll.lib
+
+SOURCES=\
+    m5_input_test.c

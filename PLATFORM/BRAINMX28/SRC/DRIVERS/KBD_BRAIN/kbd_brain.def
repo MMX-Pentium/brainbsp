@@ -1,0 +1,15 @@
+; MIT License - SHARP Brain CE 6.0 BSP (BRAINMX28)
+
+LIBRARY kbd_brain
+
+EXPORTS
+    BKB_Init
+    BKB_Deinit
+    BKB_Open
+    BKB_Close
+    BKB_Read
+    BKB_Write
+    BKB_Seek
+    BKB_IOControl
+    BKB_PowerUp
+    BKB_PowerDown
