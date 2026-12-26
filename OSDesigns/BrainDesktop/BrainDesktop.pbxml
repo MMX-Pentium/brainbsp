@@ -53,7 +53,7 @@
         <Entry Name="BSP_BRAIN_BRINGUP_DIAG" Value="" />
         <Entry Name="BSP_BRAIN_M4_TEST" Value="" />
         <Entry Name="BSP_BRAIN_M5_TEST" Value="" />
-        <Entry Name="BSP_BRAIN_M6_TEST" Value="1" />
+        <Entry Name="BSP_BRAIN_M6_TEST" Value="" />
       </StringDictionary>
       <LocaleInfo Name="LocaleInformation" UseStrictLocalization="False" LocalizeTheBuild="True" DefaultLocale="1041">
         <LocaleCollection Name="Locales" EnforceUniqueItems="False">
@@ -92,7 +92,7 @@
         <Entry Name="BSP_BRAIN_BRINGUP_DIAG" Value="" />
         <Entry Name="BSP_BRAIN_M4_TEST" Value="" />
         <Entry Name="BSP_BRAIN_M5_TEST" Value="" />
-        <Entry Name="BSP_BRAIN_M6_TEST" Value="1" />
+        <Entry Name="BSP_BRAIN_M6_TEST" Value="" />
       </StringDictionary>
       <LocaleInfo Name="LocaleInformation" UseStrictLocalization="False" LocalizeTheBuild="True" DefaultLocale="1041">
         <LocaleCollection Name="Locales" EnforceUniqueItems="False">
