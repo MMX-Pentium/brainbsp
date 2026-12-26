@@ -41,6 +41,18 @@ IF BSP_BRAIN_KBD_I2C
     "Index"=dword:1
     "Order"=dword:20
 ENDIF
+
+; External microSD ONLY (SSP1 = PDK1_9 SDHC2 / Index=2, Order=25 after SDBusDriver Order=21).
+; Internal eMMC (SSP0 / Index=1) is NEVER registered and rejected in SHC_Init.
+; @CESYSGEN IF CE_MODULES_SDBUS
+IF BSP_SSP2_SDHC
+[HKEY_LOCAL_MACHINE\Drivers\BuiltIn\SDHC2]
+    "Order"=dword:19
+    "Dll"="sdhc.dll"
+    "Prefix"="SHC"
+    "Index"=dword:2
+ENDIF
+; @CESYSGEN ENDIF CE_MODULES_SDBUS
 ; @CESYSGEN ENDIF CE_MODULES_DEVICE
 
 ; Storage Manager safety guardrails (defense-in-depth from Day 1)
@@ -172,4 +184,11 @@ IF BSP_BRAIN_M5_TEST
 [HKEY_LOCAL_MACHINE\Init]
     "Launch96"="m5_input_test.exe"
     "Depend96"=hex:14,00,1e,00,32,00
+ENDIF
+
+; Auto-launch M6 external microSD verifier over Standard Shell
+IF BSP_BRAIN_M6_TEST
+[HKEY_LOCAL_MACHINE\Init]
+    "Launch97"="m6_sd_test.exe"
+    "Depend97"=hex:14,00,1e,00,32,00
 ENDIF

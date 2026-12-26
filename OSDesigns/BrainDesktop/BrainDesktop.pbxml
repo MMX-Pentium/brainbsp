@@ -19,6 +19,10 @@
     <Feature Name="Item" CatalogItemId="Item:MS:sysgen_imejpn_db_compact" />
     <Feature Name="Item" CatalogItemId="Item:MS:sysgen_imejpn_systray" />
     <Feature Name="Item" CatalogItemId="Item:MS:sysgen_pword" />
+    <Feature Name="Item" CatalogItemId="Item:MS:sysgen_sdbus2" />
+    <Feature Name="Item" CatalogItemId="Item:MS:sysgen_sd_memory" />
+    <Feature Name="Item" CatalogItemId="Item:MS:sysgen_fatfs" />
+    <Feature Name="Item" CatalogItemId="Item:MS:sysgen_mspart" />
     <Feature Name="Item" CatalogItemId="Item:MS:sysgen_gdi_alphablend" />
     <Feature Name="Item" CatalogItemId="Item:MS:sysgen_gradfill" />
   </FeatureCollection>
@@ -43,9 +47,13 @@
         <Entry Name="BSP_NOTOUCH" Value="" />
         <Entry Name="BSP_BRAIN_TOUCH_4WIRE" Value="1" />
         <Entry Name="BSP_NOKEYPAD" Value="1" />
+        <Entry Name="IMGSDBUS2" Value="1" />
+        <Entry Name="BSP_SSP1_SDHC" Value="" />
+        <Entry Name="BSP_SSP2_SDHC" Value="1" />
         <Entry Name="BSP_BRAIN_BRINGUP_DIAG" Value="" />
         <Entry Name="BSP_BRAIN_M4_TEST" Value="" />
-        <Entry Name="BSP_BRAIN_M5_TEST" Value="1" />
+        <Entry Name="BSP_BRAIN_M5_TEST" Value="" />
+        <Entry Name="BSP_BRAIN_M6_TEST" Value="1" />
       </StringDictionary>
       <LocaleInfo Name="LocaleInformation" UseStrictLocalization="False" LocalizeTheBuild="True" DefaultLocale="1041">
         <LocaleCollection Name="Locales" EnforceUniqueItems="False">
@@ -78,9 +86,13 @@
         <Entry Name="BSP_NOTOUCH" Value="" />
         <Entry Name="BSP_BRAIN_TOUCH_4WIRE" Value="1" />
         <Entry Name="BSP_NOKEYPAD" Value="1" />
+        <Entry Name="IMGSDBUS2" Value="1" />
+        <Entry Name="BSP_SSP1_SDHC" Value="" />
+        <Entry Name="BSP_SSP2_SDHC" Value="1" />
         <Entry Name="BSP_BRAIN_BRINGUP_DIAG" Value="" />
         <Entry Name="BSP_BRAIN_M4_TEST" Value="" />
-        <Entry Name="BSP_BRAIN_M5_TEST" Value="1" />
+        <Entry Name="BSP_BRAIN_M5_TEST" Value="" />
+        <Entry Name="BSP_BRAIN_M6_TEST" Value="1" />
       </StringDictionary>
       <LocaleInfo Name="LocaleInformation" UseStrictLocalization="False" LocalizeTheBuild="True" DefaultLocale="1041">
         <LocaleCollection Name="Locales" EnforceUniqueItems="False">

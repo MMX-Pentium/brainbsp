@@ -21,6 +21,7 @@ set BSP_BRAIN_DISPLAY_8080=
 set BSP_BRAIN_BRINGUP_DIAG=1
 set BSP_BRAIN_M4_TEST=
 set BSP_BRAIN_M5_TEST=
+set BSP_BRAIN_M6_TEST=
 
 @REM M5 input peripherals (disabled by default for BrainBringup; enabled in BrainDesktop)
 set BSP_I2CBUS1=

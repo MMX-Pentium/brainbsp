@@ -1,0 +1,38 @@
+!if 0
+MIT License - SHARP Brain CE 6.0 BSP (BRAINMX28)
+External microSD ONLY (SSP1 = PDK1_9 SDHC2 / Index=2).
+Internal eMMC (SSP0 / SDHC1 / Index=1) is strictly forbidden and never built.
+!endif
+
+!IF "$(BSP_SSP2_SDHC)" != "1"
+SKIPBUILD=1
+!ENDIF
+
+!IF "$(BSP_SSP1_SDHC)" == "1"
+!ERROR SAFETY ABORT: BSP_SSP1_SDHC (SSP0 / internal eMMC) must never be enabled on PW-SH1!
+!ENDIF
+
+TARGETNAME=sdhc
+TARGETTYPE=DYNLINK
+RELEASETYPE=PLATFORM
+
+DEFFILE=sdhc.def
+DLLENTRY=DllEntry
+
+INCLUDES=\
+    $(INCLUDES);\
+    $(_PLATFORMROOT)\COMMON\SRC\SOC\$(_SOCDIR)\SDHC
+
+TARGETLIBS=\
+    $(_SYSGENSDKROOT)\lib\$(_CPUINDPATH)\coredll.lib \
+    $(_SYSGENOAKROOT)\lib\$(_CPUINDPATH)\ceddk.lib \
+    $(_TARGETPLATROOT)\lib\$(_CPUDEPPATH)\cspddk.lib
+
+SOURCELIBS=\
+    $(_COMMONOAKROOT)\lib\$(_CPUINDPATH)\sdcardlib.lib \
+    $(_COMMONOAKROOT)\lib\$(_CPUINDPATH)\sdhclib.lib \
+    $(_COMMONOAKROOT)\lib\$(_CPUINDPATH)\sdbus.lib \
+    $(_PLATCOMMONLIB)\$(_CPUINDPATH)\sdhc_$(_SOCDIR).lib
+
+SOURCES=\
+    bspsdhc.cpp

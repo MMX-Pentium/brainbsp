@@ -29,10 +29,17 @@ def parse_pbxml(pbxml_path: Path, build_type: str) -> Dict[str, object]:
     platform_name = root.attrib["PlatformName"]
 
     anchored: List[str] = []
+    extra_img_vars: Dict[str, str] = {}
     for feat in root.findall("pb:FeatureCollection[@Name='AnchoredFeatures']/pb:Feature", PB_NS):
         cid = feat.attrib.get("CatalogItemId", "")
         if cid.lower().startswith("item:ms:sysgen_"):
-            anchored.append(cid.split(":")[-1].upper())
+            var_name = cid.split(":")[-1].upper()
+            # Catalog Item:MS:sysgen_sdbus2 sets SYSGEN_SDBUS=1 + IMGSDBUS2=1
+            if var_name == "SYSGEN_SDBUS2":
+                anchored.append("SYSGEN_SDBUS")
+                extra_img_vars["IMGSDBUS2"] = "1"
+            else:
+                anchored.append(var_name)
 
     target_cfg = None
     for cfg in root.findall("pb:ConfigurationCollection/pb:Configuration", PB_NS):
@@ -54,7 +61,7 @@ def parse_pbxml(pbxml_path: Path, build_type: str) -> Dict[str, object]:
         if name:
             build_opts[name] = val
 
-    env_vars: Dict[str, str] = {}
+    env_vars: Dict[str, str] = dict(extra_img_vars)
     env_dict = target_cfg.find("pb:StringDictionary[@Name='EnvironmentVariables']", PB_NS)
     if env_dict is not None:
         for item in env_dict:

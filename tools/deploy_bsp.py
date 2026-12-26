@@ -80,6 +80,17 @@ FORBIDDEN_PATTERNS: List[Tuple[str, List[str]]] = [
     ("SDHC1", ["FILES"]),
     ("BSP_SSP1_SDHC=1", ["FILES", "CATALOG", "BRAINMX28.bat"]),
     ("IF BSP_SSP1_SDHC", ["FILES"]),
+    ("DDK_IOMUX_SSP0_", ["SRC/DRIVERS/SDHC"]),
+    ("CSP_BASE_REG_PA_SSP0", ["SRC/DRIVERS/SDHC"]),
+    ("pv_HWregSSP0", ["SRC/DRIVERS/SDHC"]),
+    ("IRQ_SSP0_", ["SRC/DRIVERS/SDHC"]),
+    ("DDK_APBH_CHANNEL_SSP0", ["SRC/DRIVERS/SDHC"]),
+    ("DDK_CLOCK_SIGNAL_SSP0", ["SRC/DRIVERS/SDHC"]),
+    ("DDK_CLOCK_GATE_SSP0_CLK", ["SRC/DRIVERS/SDHC"]),
+    ("DDK_IOMUX_SSP1_D4", ["SRC/DRIVERS/SDHC"]),
+    ("DDK_IOMUX_SSP1_D5", ["SRC/DRIVERS/SDHC"]),
+    ("DDK_IOMUX_SSP1_D6", ["SRC/DRIVERS/SDHC"]),
+    ("DDK_IOMUX_SSP1_D7", ["SRC/DRIVERS/SDHC"]),
     ('"AutoFormat"=dword:1', ["FILES"]),
     ('"AutoPart"=dword:1', ["FILES"]),
     ("elftosb", ["FILES"]),
@@ -132,9 +143,10 @@ def overlay_tree(src_root: Path, dst_root: Path) -> int:
     return count
 
 
-def strip_comments(text: str) -> str:
+def strip_comments(text: str, suffix: str = "") -> str:
     # Strip inline and multiline C block comments while preserving code on the same line
     cleaned = re.sub(r"/\*.*?\*/", "", text, flags=re.S)
+    is_c_like = suffix.lower() in {".c", ".cpp", ".h", ".hpp"}
     active_lines: List[str] = []
     in_if0 = False
     for raw_line in cleaned.splitlines():
@@ -150,7 +162,7 @@ def strip_comments(text: str) -> str:
         if (
             not s
             or s.startswith(";")
-            or s.startswith("#")
+            or (not is_c_like and s.startswith("#"))
             or s.startswith("//")
             or low.startswith("rem ")
             or low.startswith("@rem ")
@@ -177,7 +189,10 @@ def run_safety_checks(plat_dst: Path) -> None:
             files = [target] if target.is_file() else [p for p in target.rglob("*") if p.is_file()]
             for f in files:
                 try:
-                    text = strip_comments(f.read_text(encoding="utf-8", errors="ignore"))
+                    text = strip_comments(
+                        f.read_text(encoding="utf-8", errors="ignore"),
+                        suffix=f.suffix,
+                    )
                 except OSError:
                     continue
                 if needle in text:

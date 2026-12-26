@@ -1,0 +1,14 @@
+; MIT License - SHARP Brain CE 6.0 BSP (BRAINMX28)
+; Exports SHC_Init through MIT BrainShcInit safety gate so Index != 2
+; (SSP0 / internal eMMC) is rejected before SDInitialize() can ever run.
+
+LIBRARY SDHC
+
+EXPORTS
+    SHC_Init=BrainShcInit
+    SHC_Deinit=BrainShcDeinit
+    SHC_Open
+    SHC_Close
+    SHC_IOControl
+    SHC_PowerUp
+    SHC_PowerDown

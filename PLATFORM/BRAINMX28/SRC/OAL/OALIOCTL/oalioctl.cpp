@@ -39,6 +39,7 @@ EXTERN_C BOOL IOControl(
     case IOCTL_PROCESSOR_INFORMATION:
     case IOCTL_HAL_REBOOT:
     case IOCTL_BRAIN_GET_BOOT_STATE:
+    case IOCTL_BRAIN_READ_RINGLOG:
         return (*s_pfnExtOalIoctl)(dwIoControlCode, pInBuf, nInBufSize,
                                     pOutBuf, nOutBufSize, pBytesReturned);
     default:

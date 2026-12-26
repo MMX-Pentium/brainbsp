@@ -19,9 +19,11 @@
     <BspItemId>Item:BrainBSP:BrainKbdI2C:BRAINMX28</BspItemId>
     <BspItemId>Item:BrainBSP:Lradc:BRAINMX28</BspItemId>
     <BspItemId>Item:BrainBSP:Touch4Wire:BRAINMX28</BspItemId>
+    <BspItemId>Item:BrainBSP:ExternalMicroSD:BRAINMX28</BspItemId>
     <BspItemId>Item:BrainBSP:BringupDiag:BRAINMX28</BspItemId>
     <BspItemId>Item:BrainBSP:M4DispTest:BRAINMX28</BspItemId>
     <BspItemId>Item:BrainBSP:M5InputTest:BRAINMX28</BspItemId>
+    <BspItemId>Item:BrainBSP:M6SdTest:BRAINMX28</BspItemId>
   </Bsp>
   <Item Id="Item:BrainBSP:EarlyLcdConsole:BRAINMX28">
     <Title>Early LCD Boot Console (No-UART Debug)</Title>
@@ -109,6 +111,24 @@
     <Variable>BSP_BRAIN_M5_TEST</Variable>
     <SupportedCpuId>Cpu:ARMV4I</SupportedCpuId>
     <Module>m5_input_test.exe</Module>
+    <Location>Device Drivers\Diagnostics</Location>
+  </Item>
+  <Item Id="Item:BrainBSP:ExternalMicroSD:BRAINMX28">
+    <Title>PW-SH1 External microSD Host Driver (SSP1 / SDHC2 Only)</Title>
+    <Description>4-bit external microSD host driver on SSP1 (144 MHz in-spec clock, GPIO2_21 power, software hot-plug polling); strictly isolates internal eMMC (SSP0)</Description>
+    <Type>BspSpecific</Type>
+    <Variable>BSP_SSP2_SDHC</Variable>
+    <SupportedCpuId>Cpu:ARMV4I</SupportedCpuId>
+    <Module>sdhc.dll</Module>
+    <Location>Device Drivers\SD\SD Host</Location>
+  </Item>
+  <Item Id="Item:BrainBSP:M6SdTest:BRAINMX28">
+    <Title>Brain M6 External microSD Verifier</Title>
+    <Description>Enumerates StorageManager stores, verifies internal eMMC isolation, and tests \Storage Card read/write</Description>
+    <Type>BspSpecific</Type>
+    <Variable>BSP_BRAIN_M6_TEST</Variable>
+    <SupportedCpuId>Cpu:ARMV4I</SupportedCpuId>
+    <Module>m6_sd_test.exe</Module>
     <Location>Device Drivers\Diagnostics</Location>
   </Item>
 </CatalogFile>

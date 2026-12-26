@@ -24,11 +24,14 @@ extern "C" {
 /* Custom Brain BSP IOCTLs (no RTC persistent register writes) */
 #define IOCTL_BRAIN_GET_BOOT_STATE  CTL_CODE(FILE_DEVICE_HAL, 3100, METHOD_BUFFERED, FILE_ANY_ACCESS)
 #define IOCTL_BRAIN_LCD_HANDOFF     CTL_CODE(FILE_DEVICE_HAL, 3101, METHOD_BUFFERED, FILE_ANY_ACCESS)
+#define IOCTL_BRAIN_READ_RINGLOG    CTL_CODE(FILE_DEVICE_HAL, 3102, METHOD_BUFFERED, FILE_ANY_ACCESS)
 
 BOOL BrainIoCtlGetBootState(UINT32 code, VOID *pIn, UINT32 inSize,
                             VOID *pOut, UINT32 outSize, UINT32 *pOutSize);
 BOOL BrainIoCtlLcdHandoff(UINT32 code, VOID *pIn, UINT32 inSize,
                           VOID *pOut, UINT32 outSize, UINT32 *pOutSize);
+BOOL BrainIoCtlReadRingLog(UINT32 code, VOID *pIn, UINT32 inSize,
+                           VOID *pOut, UINT32 outSize, UINT32 *pOutSize);
 
 #ifdef __cplusplus
 }
