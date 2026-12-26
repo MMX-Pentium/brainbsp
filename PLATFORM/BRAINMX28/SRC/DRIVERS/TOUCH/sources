@@ -3,7 +3,7 @@ MIT License - SHARP Brain CE 6.0 BSP (BRAINMX28)
 Clean-room single-IRQ 4-wire LRADC touch driver (links only CE 6.0 tchmdd + tch_cal).
 !endif
 
-!IF "$(BSP_BRAIN_TOUCH_4WIRE)" != "1"
+!IF "$(BSP_NOTOUCH)" == "1" || "$(BSP_BRAIN_TOUCH_4WIRE)" != "1"
 SKIPBUILD=1
 !ENDIF
 

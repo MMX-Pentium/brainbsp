@@ -63,7 +63,7 @@
       </LocaleInfo>
       <CustomBuildActions Name="CustomBuildActions" />
       <PBPEntryCollection Name="PBProjectOptions" EnforceUniqueItems="False" />
-      <BoardSupportPackage Name="Bsp" PlatformFolder="BRAINMX28" FriendlyName="SHARP Brain (i.MX28 / PW-SH1): ARMV4I" />
+      <BoardSupportPackage Name="Bsp" PlatformFolder="BRAINMX28" FriendlyName="SHARP Brain PW-SH1 iMX28: ARMV4I" />
       <Cpu Name="Cpu" CpuName="ARMV4I" />
     </Configuration>
     <Configuration Name="Item" TargetBinFilename="nk.bin" BuildType="Debug" FriendlyName="BRAINMX28 ARMV4I Debug">
@@ -102,7 +102,7 @@
       </LocaleInfo>
       <CustomBuildActions Name="CustomBuildActions" />
       <PBPEntryCollection Name="PBProjectOptions" EnforceUniqueItems="False" />
-      <BoardSupportPackage Name="Bsp" PlatformFolder="BRAINMX28" FriendlyName="SHARP Brain (i.MX28 / PW-SH1): ARMV4I" />
+      <BoardSupportPackage Name="Bsp" PlatformFolder="BRAINMX28" FriendlyName="SHARP Brain PW-SH1 iMX28: ARMV4I" />
       <Cpu Name="Cpu" CpuName="ARMV4I" />
     </Configuration>
   </ConfigurationCollection>

@@ -2,7 +2,7 @@
 MIT License - SHARP Brain CE 6.0 BSP (BRAINMX28)
 !endif
 
-!IF "$(BSP_BRAIN_DISPLAY_8080)" != "1"
+!IF "$(BSP_NODISPLAY)" == "1" || "$(BSP_BRAIN_DISPLAY_8080)" != "1"
 SKIPBUILD=1
 !ENDIF
 

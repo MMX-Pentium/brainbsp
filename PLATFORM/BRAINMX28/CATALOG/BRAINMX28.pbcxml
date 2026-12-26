@@ -1,14 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <CatalogFile xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xsd="http://www.w3.org/2001/XMLSchema" RequiredVersion="6.00" xsi:schemaLocation="urn:Microsoft.PlatformBuilder/Catalog PbcXml600.xsd" xmlns="urn:Microsoft.PlatformBuilder/Catalog">
   <FileInformation Id="FileInformation:BrainBSP:BRAINMX28">
-    <Title>SHARP Brain (i.MX28) Clean-Room BSP</Title>
+    <Title>SHARP Brain iMX28 Clean-Room BSP</Title>
     <Description>MIT-licensed Windows Embedded CE 6.0 BSP for SHARP Brain PW-Sx1 (PW-SH1 reference)</Description>
     <Vendor>BrainBSP Contributors</Vendor>
     <OSVersion>6.00</OSVersion>
     <FileVersion>0.1</FileVersion>
   </FileInformation>
   <Bsp Id="Bsp:BrainBSP:BRAINMX28:ARMV4I">
-    <Title>SHARP Brain (i.MX28 / PW-SH1): ARMV4I</Title>
+    <Title>SHARP Brain PW-SH1 iMX28: ARMV4I</Title>
     <Description>Clean-room CE 6.0 BSP for SHARP Brain PW-SH1 (i.MX28 ARM926EJ-S)</Description>
     <PlatformDirectory>BRAINMX28</PlatformDirectory>
     <CpuId>Cpu:ARMV4I</CpuId>

@@ -16,7 +16,17 @@
         <BuildOption Name="Item" OptionName="IMGNODEBUGGER" OptionValue="True" />
         <BuildOption Name="Item" OptionName="IMGNOTALLKMODE" OptionValue="True" />
       </BuildOptionCollection>
-      <StringDictionary Name="EnvironmentVariables" />
+      <StringDictionary Name="EnvironmentVariables">
+        <Entry Name="BSP_NODISPLAY" Value="1" />
+        <Entry Name="BSP_NOTOUCH" Value="1" />
+        <Entry Name="BSP_BRAIN_CPU_454MHZ" Value="" />
+        <Entry Name="BSP_BRAIN_DISPLAY_8080" Value="" />
+        <Entry Name="BSP_I2CBUS2" Value="" />
+        <Entry Name="BSP_BRAIN_KBD_I2C" Value="" />
+        <Entry Name="BSP_BRAIN_TOUCH_4WIRE" Value="" />
+        <Entry Name="BSP_SSP2_SDHC" Value="" />
+        <Entry Name="BSP_BRAIN_BRINGUP_DIAG" Value="1" />
+      </StringDictionary>
       <LocaleInfo Name="LocaleInformation" UseStrictLocalization="False" LocalizeTheBuild="True" DefaultLocale="1033">
         <LocaleCollection Name="Locales" EnforceUniqueItems="False">
           <Locale Name="Item" LCID="1033" DefaultCodePage="1252" DefaultEbcdicCodePage="37" DefaultMacCodePage="10000" DefaultOemCodePage="437" />
@@ -25,7 +35,7 @@
       </LocaleInfo>
       <CustomBuildActions Name="CustomBuildActions" />
       <PBPEntryCollection Name="PBProjectOptions" EnforceUniqueItems="False" />
-      <BoardSupportPackage Name="Bsp" PlatformFolder="BRAINMX28" FriendlyName="SHARP Brain (i.MX28 / PW-SH1): ARMV4I" />
+      <BoardSupportPackage Name="Bsp" PlatformFolder="BRAINMX28" FriendlyName="SHARP Brain PW-SH1 iMX28: ARMV4I" />
       <Cpu Name="Cpu" CpuName="ARMV4I" />
     </Configuration>
     <Configuration Name="Item" TargetBinFilename="nk.bin" BuildType="Debug" FriendlyName="BRAINMX28 ARMV4I Debug">
@@ -37,7 +47,17 @@
         <BuildOption Name="Item" OptionName="IMGNODEBUGGER" OptionValue="True" />
         <BuildOption Name="Item" OptionName="IMGNOTALLKMODE" OptionValue="True" />
       </BuildOptionCollection>
-      <StringDictionary Name="EnvironmentVariables" />
+      <StringDictionary Name="EnvironmentVariables">
+        <Entry Name="BSP_NODISPLAY" Value="1" />
+        <Entry Name="BSP_NOTOUCH" Value="1" />
+        <Entry Name="BSP_BRAIN_CPU_454MHZ" Value="" />
+        <Entry Name="BSP_BRAIN_DISPLAY_8080" Value="" />
+        <Entry Name="BSP_I2CBUS2" Value="" />
+        <Entry Name="BSP_BRAIN_KBD_I2C" Value="" />
+        <Entry Name="BSP_BRAIN_TOUCH_4WIRE" Value="" />
+        <Entry Name="BSP_SSP2_SDHC" Value="" />
+        <Entry Name="BSP_BRAIN_BRINGUP_DIAG" Value="1" />
+      </StringDictionary>
       <LocaleInfo Name="LocaleInformation" UseStrictLocalization="False" LocalizeTheBuild="True" DefaultLocale="1033">
         <LocaleCollection Name="Locales" EnforceUniqueItems="False">
           <Locale Name="Item" LCID="1033" DefaultCodePage="1252" DefaultEbcdicCodePage="37" DefaultMacCodePage="10000" DefaultOemCodePage="437" />
@@ -46,7 +66,7 @@
       </LocaleInfo>
       <CustomBuildActions Name="CustomBuildActions" />
       <PBPEntryCollection Name="PBProjectOptions" EnforceUniqueItems="False" />
-      <BoardSupportPackage Name="Bsp" PlatformFolder="BRAINMX28" FriendlyName="SHARP Brain (i.MX28 / PW-SH1): ARMV4I" />
+      <BoardSupportPackage Name="Bsp" PlatformFolder="BRAINMX28" FriendlyName="SHARP Brain PW-SH1 iMX28: ARMV4I" />
       <Cpu Name="Cpu" CpuName="ARMV4I" />
     </Configuration>
   </ConfigurationCollection>

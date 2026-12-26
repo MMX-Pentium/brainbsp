@@ -71,6 +71,15 @@ python tools\build_bsp.py --design BrainDesktop --config Retail --quick-bsp
 - `BSP_BRAIN_M5_TEST=1` -> `m5_input_test.exe` (I²C1 keyboard, touch pad, IME 3.1, calibration verifier)
 - `BSP_BRAIN_M6_TEST=1` -> `m6_sd_test.exe` (external microSD store isolation, read/write, and OAL ring log verifier)
 
+### Building Custom OS Designs in Visual Studio 2005 Platform Builder GUI
+
+You can also create a new OS Design directly from Visual Studio 2005 (`File -> New -> Project -> Platform Builder for CE 6.0 -> OS Design`) and select **`SHARP Brain PW-SH1 iMX28: ARMV4I`**:
+- PW-SH1 hardware drivers (`CPU 454.7 MHz`, 800×480 LCD, I²C1 keyboard, 4-wire touch + bezel keys, external microSD `SSP1`) are enabled by default in `BRAINMX28.bat` (for headless designs without Display/Touch, set `BSP_NODISPLAY=1` and `BSP_NOTOUCH=1` in Project Properties -> Configuration Properties -> Environment).
+- After VS2005 builds `nk.bin` (which uses cached VA `0x80200000`), convert and validate it for PW-SH1 stock EBOOT (`0xA0200000`) using:
+  ```powershell
+  python tools\check_nkbin.py <RelDir>\nk.bin --rebase-va 0xA0200000 --emit-sd <out_dir>
+  ```
+
 ---
 
 ## 4. Build Outputs & microSD Installation
