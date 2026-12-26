@@ -1,0 +1,24 @@
+!if 0
+MIT License - SHARP Brain CE 6.0 BSP (BRAINMX28)
+Minimal no-op KITL stub DLL so default VS2005 Platform Builder GUI OS Designs
+(which leave Enable KITL / IMGNOKITL unset) link and run cleanly on PW-SH1
+without Ethernet/USB KITL hardware. Excluded from nk.bin when IMGNOKITL=1.
+!endif
+
+TARGETNAME=kitl
+TARGETTYPE=DYNLINK
+DLLENTRY=KitlDllMain
+RELEASETYPE=PLATFORM
+DEFFILE=
+NOLIBC=1
+
+LDEFINES=-subsystem:native /DEBUG /DEBUGTYPE:CV /FIXED:NO
+
+TARGETLIBS=\
+    $(_COMMONOAKROOT)\lib\$(_CPUDEPPATH)\kitlcore.lib \
+    $(_COMMONOAKROOT)\lib\$(_CPUDEPPATH)\nkstub.lib   \
+    $(_COMMONOAKROOT)\lib\$(_CPUDEPPATH)\oemstub.lib  \
+    $(_COMMONOAKROOT)\lib\$(_CPUINDPATH)\fulllibc.lib
+
+SOURCES=\
+    kitl_stub.c

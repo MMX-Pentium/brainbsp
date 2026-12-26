@@ -24,8 +24,13 @@ ENDIF
 
 ; @CESYSGEN IF CE_MODULES_KEYBD
 ; KbdNopJpn2.dll exports BOTH IL_00000411 and PS2_AT_00000411 (JIS 106/109).
+; For non-Japanese locales (e.g. 0409 default VS2005 OS Designs), use KbdNopUS.dll.
 IF BSP_BRAIN_KBD_I2C
+IF LOCALE=0411
     kbdmouse.dll    $(_FLATRELEASEDIR)\KbdNopJpn2.dll            NK SHK
+ELSE
+    kbdmouse.dll    $(_FLATRELEASEDIR)\KbdNopUS.dll              NK SHK
+ENDIF
 ENDIF
 ; @CESYSGEN ENDIF CE_MODULES_KEYBD
 

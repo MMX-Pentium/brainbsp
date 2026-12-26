@@ -121,6 +121,7 @@ ENDIF
 ; VK_KANJI (0x19) from PW-SH1 Memo / Sym+Fn toggles IME 3.1 without Alt.
 ; @CESYSGEN IF CE_MODULES_KEYBD
 IF BSP_BRAIN_KBD_I2C
+IF LOCALE=0411
 [HKEY_LOCAL_MACHINE\HARDWARE\DEVICEMAP\KEYBD]
     "DriverName"="kbdmouse.dll"
     "Keyboard Type"=dword:7
@@ -137,6 +138,16 @@ IF BSP_BRAIN_KBD_I2C
     "VK"=dword:19
     "KM"=dword:0400
     "Ime"=dword:e0010411
+ELSE
+[HKEY_LOCAL_MACHINE\HARDWARE\DEVICEMAP\KEYBD]
+    "DriverName"="kbdmouse.dll"
+    "Keyboard Layout"="00000409"
+
+[HKEY_LOCAL_MACHINE\SYSTEM\CurrentControlSet\Control\Layouts\00000409]
+    "Layout File"="kbdmouse.dll"
+    "Layout Text"="US"
+    "PS2_AT"="kbdmouse.dll"
+ENDIF
 ENDIF
 ; @CESYSGEN ENDIF CE_MODULES_KEYBD
 
@@ -159,8 +170,8 @@ IF BSP_BRAIN_TOUCH_4WIRE
 ENDIF
 ; @CESYSGEN ENDIF CE_MODULES_POINTER
 
-; Default Japanese time zone (JST) when Japanese desktop layout is active
-IF BSP_BRAIN_KBD_I2C
+; Default Japanese time zone (JST) when Japanese locale (0411) is active
+IF LOCALE=0411
 [HKEY_LOCAL_MACHINE\Time Zones]
     "Default"="Tokyo Standard Time"
 ENDIF

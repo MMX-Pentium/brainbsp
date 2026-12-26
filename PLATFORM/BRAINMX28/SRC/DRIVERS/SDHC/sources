@@ -8,6 +8,10 @@ Internal eMMC (SSP0 / SDHC1 / Index=1) is strictly forbidden and never built.
 SKIPBUILD=1
 !ENDIF
 
+!IF "$(SYSGEN_SDBUS)" == "" && "$(SYSGEN_SD_MEMORY)" == ""
+SKIPBUILD=1
+!ENDIF
+
 !IF "$(BSP_SSP1_SDHC)" == "1"
 !ERROR SAFETY ABORT: BSP_SSP1_SDHC (SSP0 / internal eMMC) must never be enabled on PW-SH1!
 !ENDIF
