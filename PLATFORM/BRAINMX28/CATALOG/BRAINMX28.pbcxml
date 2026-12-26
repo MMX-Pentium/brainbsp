@@ -13,7 +13,9 @@
     <PlatformDirectory>BRAINMX28</PlatformDirectory>
     <CpuId>Cpu:ARMV4I</CpuId>
     <BspItemId>Item:BrainBSP:EarlyLcdConsole:BRAINMX28</BspItemId>
+    <BspItemId>Item:BrainBSP:Display8080:BRAINMX28</BspItemId>
     <BspItemId>Item:BrainBSP:BringupDiag:BRAINMX28</BspItemId>
+    <BspItemId>Item:BrainBSP:M4DispTest:BRAINMX28</BspItemId>
   </Bsp>
   <Item Id="Item:BrainBSP:EarlyLcdConsole:BRAINMX28">
     <Title>Early LCD Boot Console (No-UART Debug)</Title>
@@ -30,6 +32,24 @@
     <Variable>BSP_BRAIN_BRINGUP_DIAG</Variable>
     <SupportedCpuId>Cpu:ARMV4I</SupportedCpuId>
     <Module>bringup_diag.exe</Module>
+    <Location>Device Drivers\Diagnostics</Location>
+  </Item>
+  <Item Id="Item:BrainBSP:Display8080:BRAINMX28">
+    <Title>PW-SH1 8080 MPU GPE Display Driver (800x480 RGB565)</Title>
+    <Description>Clean-room MIT GPE display driver for i.MX28 LCDIF 16-bit 8080 System/MPU mode</Description>
+    <Type>BspSpecific</Type>
+    <Variable>BSP_BRAIN_DISPLAY_8080</Variable>
+    <SupportedCpuId>Cpu:ARMV4I</SupportedCpuId>
+    <Module>ddi_brain_lcd.dll</Module>
+    <Location>Device Drivers\Display</Location>
+  </Item>
+  <Item Id="Item:BrainBSP:M4DispTest:BRAINMX28">
+    <Title>Brain M4 GUI Display Verification Window</Title>
+    <Description>Overlapping Win32 color swatch and live redraw verifier over CE desktop</Description>
+    <Type>BspSpecific</Type>
+    <Variable>BSP_BRAIN_M4_TEST</Variable>
+    <SupportedCpuId>Cpu:ARMV4I</SupportedCpuId>
+    <Module>m4_disp_test.exe</Module>
     <Location>Device Drivers\Diagnostics</Location>
   </Item>
 </CatalogFile>

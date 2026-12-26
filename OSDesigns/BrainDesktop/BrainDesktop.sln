@@ -1,0 +1,19 @@
+Microsoft Visual Studio Solution File, Format Version 9.00
+# Visual Studio 2005
+Project("{A9579C99-2FCB-404B-BD28-4858F56A8BA4}") = "BrainDesktop", "BrainDesktop.pbxml", "{B28A1002-5B4A-4E28-8B10-000000000002}"
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		BRAINMX28 ARMV4I Release|Platform Builder (_TGTCPU) = BRAINMX28 ARMV4I Release|Platform Builder (_TGTCPU)
+		BRAINMX28 ARMV4I Debug|Platform Builder (_TGTCPU) = BRAINMX28 ARMV4I Debug|Platform Builder (_TGTCPU)
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{B28A1002-5B4A-4E28-8B10-000000000002}.BRAINMX28 ARMV4I Release|Platform Builder (_TGTCPU).ActiveCfg = BRAINMX28 ARMV4I Release|Platform Builder (_TGTCPU)
+		{B28A1002-5B4A-4E28-8B10-000000000002}.BRAINMX28 ARMV4I Release|Platform Builder (_TGTCPU).Build.0 = BRAINMX28 ARMV4I Release|Platform Builder (_TGTCPU)
+		{B28A1002-5B4A-4E28-8B10-000000000002}.BRAINMX28 ARMV4I Debug|Platform Builder (_TGTCPU).ActiveCfg = BRAINMX28 ARMV4I Debug|Platform Builder (_TGTCPU)
+		{B28A1002-5B4A-4E28-8B10-000000000002}.BRAINMX28 ARMV4I Debug|Platform Builder (_TGTCPU).Build.0 = BRAINMX28 ARMV4I Debug|Platform Builder (_TGTCPU)
+	EndGlobalSection
+	GlobalSection(SolutionProperties) = preSolution
+		HideSolutionNode = FALSE
+	EndGlobalSection
+EndGlobal

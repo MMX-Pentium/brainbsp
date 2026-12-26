@@ -36,8 +36,9 @@
 #define REG_LCDIF_CUR_BUF           0x040U
 #define REG_LCDIF_NEXT_BUF          0x050U
 #define REG_LCDIF_TIMING            0x060U
-#define REG_LCDIF_VDCTRL3_CLR       0x0A8U
-#define REG_LCDIF_VDCTRL4_CLR       0x0B8U
+/* VDCTRL3 (+0xA0) and VDCTRL4 (+0xB0) have NO hardware SCT registers on i.MX28 */
+#define REG_LCDIF_VDCTRL3           0x0A0U
+#define REG_LCDIF_VDCTRL4           0x0B0U
 #define REG_LCDIF_DATA              0x180U
 #define REG_LCDIF_STAT              0x1B0U
 
@@ -518,9 +519,12 @@ VOID BrainEarlyLcdInit(VOID)
         }
     }
 
-    /* Clear continuous/VSYNC wait flags BEFORE polling RUN==0 so in-flight frame terminates */
-    RegWr(s_lcdifBase, REG_LCDIF_VDCTRL3_CLR, LCDIF_VDCTRL3_VSYNC_ONLY);
-    RegWr(s_lcdifBase, REG_LCDIF_VDCTRL4_CLR, LCDIF_VDCTRL4_SYNC_SIG_ON);
+    /* Clear continuous/VSYNC wait flags BEFORE polling RUN==0 so in-flight frame terminates.
+     * VDCTRL3 (+0xA0) and VDCTRL4 (+0xB0) have no hardware SCT registers -> use software RMW. */
+    RegWr(s_lcdifBase, REG_LCDIF_VDCTRL3,
+          RegRd(s_lcdifBase, REG_LCDIF_VDCTRL3) & ~LCDIF_VDCTRL3_VSYNC_ONLY);
+    RegWr(s_lcdifBase, REG_LCDIF_VDCTRL4,
+          RegRd(s_lcdifBase, REG_LCDIF_VDCTRL4) & ~LCDIF_VDCTRL4_SYNC_SIG_ON);
     RegWr(s_lcdifBase, REG_LCDIF_CTRL_CLR,
           LCDIF_CTRL_BYPASS_COUNT | LCDIF_CTRL_WAIT_VSYNC_EDGE | LCDIF_CTRL_VSYNC_MODE);
 

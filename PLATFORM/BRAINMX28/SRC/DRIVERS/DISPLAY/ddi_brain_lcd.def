@@ -1,0 +1,7 @@
+; MIT License - SHARP Brain CE 6.0 BSP (BRAINMX28)
+
+LIBRARY ddi_brain_lcd
+
+EXPORTS
+    DisplayInit
+    DrvEnableDriver
