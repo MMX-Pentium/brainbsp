@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<CatalogFile xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xsd="http://www.w3.org/2001/XMLSchema" RequiredVersion="6.00" xsi:schemaLocation="urn:Microsoft.PlatformBuilder/Catalog PbcXml600.xsd" xmlns="urn:Microsoft.PlatformBuilder/Catalog">
+  <FileInformation Id="FileInformation:BrainBSP:BRAINMX28">
+    <Title>SHARP Brain (i.MX28) Clean-Room BSP</Title>
+    <Description>MIT-licensed Windows Embedded CE 6.0 BSP for SHARP Brain PW-Sx1 (PW-SH1 reference)</Description>
+    <Vendor>BrainBSP Contributors</Vendor>
+    <OSVersion>6.00</OSVersion>
+    <FileVersion>0.1</FileVersion>
+  </FileInformation>
+  <Bsp Id="Bsp:BrainBSP:BRAINMX28:ARMV4I">
+    <Title>SHARP Brain (i.MX28 / PW-SH1): ARMV4I</Title>
+    <Description>Clean-room CE 6.0 BSP for SHARP Brain PW-SH1 (i.MX28 ARM926EJ-S)</Description>
+    <PlatformDirectory>BRAINMX28</PlatformDirectory>
+    <CpuId>Cpu:ARMV4I</CpuId>
+    <BspItemId>Item:BrainBSP:EarlyLcdConsole:BRAINMX28</BspItemId>
+    <BspItemId>Item:BrainBSP:BringupDiag:BRAINMX28</BspItemId>
+  </Bsp>
+  <Item Id="Item:BrainBSP:EarlyLcdConsole:BRAINMX28">
+    <Title>Early LCD Boot Console (No-UART Debug)</Title>
+    <Description>Renders OAL/Kernel debug logs onto the EBOOT-initialized 800x480 LCD</Description>
+    <Type>BspSpecific</Type>
+    <Variable>BSP_BRAIN_EARLY_LCD</Variable>
+    <SupportedCpuId>Cpu:ARMV4I</SupportedCpuId>
+    <Location>Device Drivers\Diagnostics</Location>
+  </Item>
+  <Item Id="Item:BrainBSP:BringupDiag:BRAINMX28">
+    <Title>Brain Bringup Diagnostic App</Title>
+    <Description>User-mode bringup verifier (RAMFS, multithreading, 1-second heartbeat)</Description>
+    <Type>BspSpecific</Type>
+    <Variable>BSP_BRAIN_BRINGUP_DIAG</Variable>
+    <SupportedCpuId>Cpu:ARMV4I</SupportedCpuId>
+    <Module>bringup_diag.exe</Module>
+    <Location>Device Drivers\Diagnostics</Location>
+  </Item>
+</CatalogFile>

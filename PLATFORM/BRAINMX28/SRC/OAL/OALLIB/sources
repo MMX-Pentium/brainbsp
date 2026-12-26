@@ -1,0 +1,22 @@
+!if 0
+MIT License - SHARP Brain CE 6.0 BSP (BRAINMX28)
+!endif
+
+TARGETNAME=oal
+TARGETTYPE=LIBRARY
+RELEASETYPE=PLATFORM
+NOMIPS16CODE=1
+NOLIBC=1
+
+CDEFINES=$(CDEFINES) -DCEDDK_USEDDKMACRO
+
+SOURCES=\
+    init.c \
+    ioctl.c \
+    oal_intr_brain.c \
+    oal_timer_brain.c \
+    power.c
+
+ARM_SOURCES=\
+    startup.s \
+    wfi.s

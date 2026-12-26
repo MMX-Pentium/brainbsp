@@ -1,0 +1,18 @@
+; MIT License - SHARP Brain CE 6.0 BSP (BRAINMX28)
+
+MODULES
+; Name            Path                                           Memory Type
+; --------------  ---------------------------------------------  -----------
+; Note: oalioctl.dll is already packaged by common.bib; do not duplicate it here.
+
+; @CESYSGEN IF CE_MODULES_DEVICE
+IF BSP_NOCSPDDK !
+    cspddk.dll      $(_FLATRELEASEDIR)\cspddk.dll                NK SHK
+ENDIF
+; @CESYSGEN ENDIF CE_MODULES_DEVICE
+
+IF BSP_BRAIN_BRINGUP_DIAG
+    bringup_diag.exe $(_FLATRELEASEDIR)\bringup_diag.exe         NK S
+ENDIF
+
+FILES

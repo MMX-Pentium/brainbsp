@@ -1,0 +1,35 @@
+!if 0
+MIT License - SHARP Brain CE 6.0 BSP (BRAINMX28)
+NOTE: oal_power_mx28_fsl_v2_pdk1_9.lib and oal_intr_mx28_fsl_v2_pdk1_9.lib are
+      STRICTLY EXCLUDED for hardware safety (LPDDR/PMU protection & ICOLL fix).
+!endif
+
+TARGETNAME=oal
+TARGETTYPE=PROGRAM
+SYNCHRONIZE_DRAIN=1
+RELEASETYPE=PLATFORM
+NOMIPS16CODE=1
+
+EXEENTRY=StartUp
+LDEFINES=-subsystem:native /DEBUG /DEBUGTYPE:CV /FIXED:NO
+
+SOURCES=
+NOLIBC=1
+
+TARGETLIBS=\
+    $(_COMMONOAKROOT)\lib\$(_CPUDEPPATH)\oemmain.lib \
+    $(_COMMONOAKROOT)\lib\$(_CPUDEPPATH)\nkstub.lib \
+    $(_COMMONOAKROOT)\lib\$(_CPUINDPATH)\nkldr.lib \
+    $(_TARGETPLATROOT)\lib\$(_CPUINDPATH)\oal.lib \
+    $(_TARGETPLATROOT)\lib\$(_CPUINDPATH)\args.lib \
+    $(_TARGETPLATROOT)\lib\$(_CPUINDPATH)\bspcmn.lib \
+    $(_PLATCOMMONLIB)\$(_CPUDEPPATH)\oal_io.lib \
+    $(_PLATCOMMONLIB)\$(_CPUINDPATH)\oal_cache_arm926.lib \
+    $(_PLATCOMMONLIB)\$(_CPUINDPATH)\oal_abort_arm920t.lib \
+    $(_PLATCOMMONLIB)\$(_CPUINDPATH)\oal_memory_arm.lib \
+    $(_PLATCOMMONLIB)\$(_CPUDEPPATH)\oal_other.lib \
+    $(_PLATCOMMONLIB)\$(_CPUDEPPATH)\oal_log.lib \
+    $(_PLATCOMMONLIB)\$(_CPUINDPATH)\oal_misc_arm.lib \
+    $(_PLATCOMMONLIB)\$(_CPUDEPPATH)\oal_ioctl.lib \
+    $(_PLATCOMMONLIB)\$(_CPUDEPPATH)\oal_intr_common.lib \
+    $(_COMMONOAKROOT)\lib\$(_CPUINDPATH)\fulllibc.lib

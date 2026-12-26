@@ -1,0 +1,13 @@
+!if 0
+MIT License - SHARP Brain CE 6.0 BSP (BRAINMX28)
+!endif
+
+TARGETNAME=bspcmn
+TARGETTYPE=LIBRARY
+NOMIPS16CODE=1
+
+SOURCES=\
+    bspargs.c \
+    debugserial.c \
+    lcd_early.c \
+    bsputils.c

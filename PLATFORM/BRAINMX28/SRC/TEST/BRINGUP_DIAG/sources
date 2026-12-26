@@ -1,0 +1,14 @@
+!if 0
+MIT License - SHARP Brain CE 6.0 BSP (BRAINMX28)
+!endif
+
+TARGETNAME=bringup_diag
+TARGETTYPE=PROGRAM
+RELEASETYPE=PLATFORM
+EXEENTRY=WinMainCRTStartup
+
+SOURCES=\
+    bringup_diag.c
+
+TARGETLIBS=\
+    $(_SYSGENSDKROOT)\lib\$(_CPUINDPATH)\coredll.lib

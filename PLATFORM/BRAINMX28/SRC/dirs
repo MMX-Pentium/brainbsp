@@ -1,0 +1,6 @@
+# MIT License - SHARP Brain CE 6.0 BSP (BRAINMX28)
+DIRS= \
+    COMMON \
+    OAL \
+    DRIVERS \
+    TEST

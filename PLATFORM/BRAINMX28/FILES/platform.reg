@@ -1,0 +1,64 @@
+; MIT License - SHARP Brain CE 6.0 BSP (BRAINMX28)
+; Safe platform registry for PW-SH1 bringup.
+; Internal eMMC (SSP0 / SDHC1) is NEVER registered. Auto-format is strictly disabled.
+
+; @CESYSGEN IF CE_MODULES_DEVICE
+IF BSP_NOCSPDDK !
+[HKEY_LOCAL_MACHINE\Drivers\BuiltIn\CSPDDK]
+    "Prefix"="DDK"
+    "Dll"="cspddk.dll"
+    "Index"=dword:1
+    "Order"=dword:0
+    "Flags"=dword:0
+ENDIF
+; @CESYSGEN ENDIF CE_MODULES_DEVICE
+
+; Storage Manager safety guardrails (defense-in-depth from Day 1)
+[HKEY_LOCAL_MACHINE\System\StorageManager\Profiles\SDMemory]
+    "AutoMount"=dword:1
+    "AutoPart"=dword:0
+    "AutoFormat"=dword:0
+    "DisableAutoFormat"=dword:1
+    "DisableFormat"=dword:1
+
+[HKEY_LOCAL_MACHINE\System\StorageManager\Profiles\SDMemory\FATFS]
+    "AutoMount"=dword:1
+    "AutoPart"=dword:0
+    "AutoFormat"=dword:0
+    "DisableAutoFormat"=dword:1
+    "DisableFormat"=dword:1
+
+[HKEY_LOCAL_MACHINE\System\StorageManager\Profiles\SDMemory\EXFAT]
+    "AutoMount"=dword:1
+    "AutoPart"=dword:0
+    "AutoFormat"=dword:0
+    "DisableAutoFormat"=dword:1
+    "DisableFormat"=dword:1
+
+[HKEY_LOCAL_MACHINE\System\StorageManager\Profiles\MMC]
+    "AutoMount"=dword:1
+    "AutoPart"=dword:0
+    "AutoFormat"=dword:0
+    "DisableAutoFormat"=dword:1
+    "DisableFormat"=dword:1
+
+[HKEY_LOCAL_MACHINE\System\StorageManager\Profiles\MMC\FATFS]
+    "AutoMount"=dword:1
+    "AutoPart"=dword:0
+    "AutoFormat"=dword:0
+    "DisableAutoFormat"=dword:1
+    "DisableFormat"=dword:1
+
+[HKEY_LOCAL_MACHINE\System\StorageManager\Profiles\MMC\EXFAT]
+    "AutoMount"=dword:1
+    "AutoPart"=dword:0
+    "AutoFormat"=dword:0
+    "DisableAutoFormat"=dword:1
+    "DisableFormat"=dword:1
+
+; Auto-launch user-mode bringup diagnostic verifier
+IF BSP_BRAIN_BRINGUP_DIAG
+[HKEY_LOCAL_MACHINE\Init]
+    "Launch90"="bringup_diag.exe"
+    "Depend90"=hex:14,00
+ENDIF
