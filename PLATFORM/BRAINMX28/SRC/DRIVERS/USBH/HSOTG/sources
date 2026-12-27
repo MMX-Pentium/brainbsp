@@ -1,0 +1,35 @@
+!if 0
+MIT License - SHARP Brain CE 6.0 BSP (BRAINMX28)
+PW-SH1 USB0 Pure Host (EHCI) driver (hcd_hsotg.dll).
+Links installed PDK1_9 SoC libraries with clean-room MIT PW-SH1 board glue.
+Note: PW-SH1 has no internal 5V VBUS boost; USB Host mode requires an
+externally powered OTG cable or powered USB hub.
+!endif
+
+!IF "$(BSP_NOUSB)" == "1" || "$(BSP_USB_HSOTG_HOST)" == "" || "$(SYSGEN_USB)" == ""
+SKIPBUILD=1
+!ENDIF
+
+TARGETNAME=hcd_hsotg
+TARGETTYPE=DYNLINK
+RELEASETYPE=PLATFORM
+
+DEFFILE=$(_COMMONOAKROOT)\inc\ehcd.def
+DLLENTRY=_DllMainCRTStartup
+
+CDEFINES=$(CDEFINES) -DCEDDK_USEDDKMACRO -DUSB_WAKEUP_NONE -DGENERAL_OTG
+
+TARGETLIBS=\
+    $(_SYSGENSDKROOT)\lib\$(_CPUINDPATH)\coredll.lib \
+    $(_SYSGENOAKROOT)\lib\$(_CPUINDPATH)\ceddk.lib \
+    $(_TARGETPLATROOT)\lib\$(_CPUDEPPATH)\cspddk.lib
+
+SOURCELIBS=\
+    $(_PLATCOMMONLIB)\$(_CPUINDPATH)\usbh_usb2com_$(_COMMONSOCDIR).lib \
+    $(_PLATCOMMONLIB)\$(_CPUINDPATH)\usbh_ehcdmdd_$(_COMMONSOCDIR).lib \
+    $(_PLATCOMMONLIB)\$(_CPUINDPATH)\usbh_ehcdpdd_$(_COMMONSOCDIR).lib
+
+SOURCES=\
+    hwinit_brain.c \
+    i_usbclock.c \
+    i_usbutils.c

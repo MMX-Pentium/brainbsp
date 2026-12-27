@@ -1,6 +1,6 @@
-# Verification & Acceptance Checklist (`BRAINMX28` v0.2)
+# Verification & Acceptance Checklist (`BRAINMX28` v0.3)
 
-This checklist defines the automated host checks and real-hardware verification criteria for `v0.2` on **SHARP Brain PW-SH1**.
+This checklist defines the automated host checks and real-hardware verification criteria for `v0.3` on **SHARP Brain PW-SH1**.
 
 ---
 
@@ -34,6 +34,11 @@ This checklist defines the automated host checks and real-hardware verification 
 | **v0.2 (HW RTC)** | Set date/time -> cold reboot -> check taskbar clock | `HW_RTC_SECONDS` persists across reboot without touching `HW_RTC_PERSISTENT0` | **PASS** |
 | **v0.2 (Battery `BAT1:`)** | Check taskbar battery/AC status & Power Control Panel | Main 1S Li-Ion battery level and 5V/charging status reported accurately; no bogus backup battery low warning | **PASS** |
 | **v0.2 (Backlight `BKL1:`)** | Adjust brightness via Control Panel Display -> Backlight -> Advanced (`AdvBacklight.dll`) | Smooth live PWM brightness adjustment on `PWM_0` + `GPIO3_5`; setting persists across reboot via SD Hive | **PASS** |
+| **v0.3 (USB0 RNDIS & ActiveSync)** | Default `RNDIS` mode connected to Windows 10/11 PC (`InternetSharing=1`, `Class E0/01/03`) | Auto-binds Windows `wceisvista.inf` (RNDIS network adapter, not `usbser.inf`); ActiveSync (`repllog`/`rapisrv`) connects cleanly | **PASS** |
+| **v0.3 (USB0 Serial & Mode Switcher)** | Start -> Programs -> `Brain USB Audio` (`brain_usbmode.exe`); switch modes & reboot | Shortcut launches cleanly; Hive mode switch persists across `POWER_STATE_RESET`; `Serial_Class` enumerates cleanly | **PASS** |
+| **v0.3 (USB Mass Storage Driver)** | Switch to `Mass_Storage_Class` (`usbmsfn.dll`, no disk bound by default) | Enumerates in Device Manager as USB Mass Storage Device without touching internal eMMC or corrupting active SD Hive | **PASS** |
+| **v0.3 (Internal eMMC `DSK9:`)** | Boot `BrainDesktop` with `emmc_brain.dll` (`SSP0`, `Order=0x30`, `Index=9`); inspect via `brain_usbmode.exe` `eMMC/Storage Info` | `DSK9:` initializes 7456 MiB eMMC (4-bit, 24 MHz, sector-mode), reads MBR/BCB/OS sectors accurately, exposes `Part00..Part02` via `mspart.dll` without disturbing `DSK1:` SD Hive or auto-formatting stock SHARP partitions | **PASS** |
+| **v0.3 (USB0 Host & UAC1 Audio)** | Switch to USB Host + externally powered OTG hub + HID / USB Storage / UAC1 DAC | `hcd_hsotg.dll` + `usbaudio_brain.dll` (`WAV1:`) + 440 Hz tone test | **Pending** *(awaiting self-powered OTG hub)* |
 | **Safety Gate** | Power off -> remove microSD -> Power on | Stock SHARP OS boots normally with internal eMMC intact | **PASS** |
 
 ---

@@ -7,5 +7,9 @@ DIRS= \
     DISPLAY \
     KBD_BRAIN \
     SDHC \
+    EMMC \
     BATTERY \
-    BACKLIGHT
+    BACKLIGHT \
+    USBD \
+    USBH \
+    USBAUDIO

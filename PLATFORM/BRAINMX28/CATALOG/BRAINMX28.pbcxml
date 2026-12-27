@@ -5,7 +5,7 @@
     <Description>MIT-licensed Windows Embedded CE 6.0 BSP for SHARP Brain PW-Sx1 (PW-SH1 reference)</Description>
     <Vendor>BrainBSP Contributors</Vendor>
     <OSVersion>6.00</OSVersion>
-    <FileVersion>0.2</FileVersion>
+    <FileVersion>0.3</FileVersion>
   </FileInformation>
   <Bsp Id="Bsp:BrainBSP:BRAINMX28:ARMV4I">
     <Title>SHARP Brain PW-SH1 iMX28: ARMV4I</Title>
@@ -20,10 +20,15 @@
     <BspItemId>Item:BrainBSP:Lradc:BRAINMX28</BspItemId>
     <BspItemId>Item:BrainBSP:Touch4Wire:BRAINMX28</BspItemId>
     <BspItemId>Item:BrainBSP:ExternalMicroSD:BRAINMX28</BspItemId>
+    <BspItemId>Item:BrainBSP:InternalEmmc:BRAINMX28</BspItemId>
     <BspItemId>Item:BrainBSP:SdHiveRegistry:BRAINMX28</BspItemId>
     <BspItemId>Item:BrainBSP:SdUserDirs:BRAINMX28</BspItemId>
     <BspItemId>Item:BrainBSP:BrainBattery:BRAINMX28</BspItemId>
     <BspItemId>Item:BrainBSP:BrainBacklight:BRAINMX28</BspItemId>
+    <BspItemId>Item:BrainBSP:Usb0Function:BRAINMX28</BspItemId>
+    <BspItemId>Item:BrainBSP:Usb0Host:BRAINMX28</BspItemId>
+    <BspItemId>Item:BrainBSP:UsbAudioUac1:BRAINMX28</BspItemId>
+    <BspItemId>Item:BrainBSP:UsbModeApp:BRAINMX28</BspItemId>
     <BspItemId>Item:BrainBSP:BringupDiag:BRAINMX28</BspItemId>
     <BspItemId>Item:BrainBSP:M4DispTest:BRAINMX28</BspItemId>
     <BspItemId>Item:BrainBSP:M5InputTest:BRAINMX28</BspItemId>
@@ -119,12 +124,21 @@
   </Item>
   <Item Id="Item:BrainBSP:ExternalMicroSD:BRAINMX28">
     <Title>PW-SH1 External microSD Host Driver (SSP1 / SDHC2 Only)</Title>
-    <Description>4-bit external microSD host driver on SSP1 (144 MHz in-spec clock, GPIO2_21 power, software hot-plug polling); strictly isolates internal eMMC (SSP0)</Description>
+    <Description>4-bit external microSD host driver on SSP1 (144 MHz in-spec clock, GPIO2_21 power, software hot-plug polling)</Description>
     <Type>BspSpecific</Type>
     <Variable>BSP_SSP2_SDHC</Variable>
     <SupportedCpuId>Cpu:ARMV4I</SupportedCpuId>
     <Module>sdhc.dll</Module>
     <Location>Device Drivers\SD\SD Host</Location>
+  </Item>
+  <Item Id="Item:BrainBSP:InternalEmmc:BRAINMX28">
+    <Title>PW-SH1 Internal eMMC Block Driver (SSP0 / DSK9: / MountSystem)</Title>
+    <Description>Clean-room MIT SSP0 block driver (emmc_brain.dll, DSK9:) with MountSystem=1, Sector 0 write protection, and AutoFormat=0</Description>
+    <Type>BspSpecific</Type>
+    <Variable>BSP_BRAIN_INTERNAL_EMMC</Variable>
+    <SupportedCpuId>Cpu:ARMV4I</SupportedCpuId>
+    <Module>emmc_brain.dll</Module>
+    <Location>Device Drivers\Storage Devices</Location>
   </Item>
   <Item Id="Item:BrainBSP:SdHiveRegistry:BRAINMX28">
     <Title>Persistent Hive Registry on External microSD (\Storage Card\System)</Title>
@@ -160,6 +174,42 @@
     <SupportedCpuId>Cpu:ARMV4I</SupportedCpuId>
     <Module>backlight_brain.dll</Module>
     <Location>Device Drivers\Backlight</Location>
+  </Item>
+  <Item Id="Item:BrainBSP:Usb0Function:BRAINMX28">
+    <Title>PW-SH1 USB0 Function (Device) Driver (usbfn.dll)</Title>
+    <Description>Clean-room PW-SH1 USB0 Function board glue (RNDIS Ethernet / USB Serial over micro-USB; zero PMU or EVK GPIO writes)</Description>
+    <Type>BspSpecific</Type>
+    <Variable>BSP_USB_HSOTG_CLIENT</Variable>
+    <SupportedCpuId>Cpu:ARMV4I</SupportedCpuId>
+    <Module>usbfn.dll</Module>
+    <Location>Device Drivers\USB Function\USB Function Controller</Location>
+  </Item>
+  <Item Id="Item:BrainBSP:Usb0Host:BRAINMX28">
+    <Title>PW-SH1 USB0 Pure Host (EHCI) Driver (hcd_hsotg.dll)</Title>
+    <Description>Clean-room PW-SH1 USB0 Host board glue (HID/Storage/USB Audio via externally powered OTG hub; mutually exclusive with UFN)</Description>
+    <Type>BspSpecific</Type>
+    <Variable>BSP_USB_HSOTG_HOST</Variable>
+    <SupportedCpuId>Cpu:ARMV4I</SupportedCpuId>
+    <Module>hcd_hsotg.dll</Module>
+    <Location>Device Drivers\USB Host\USB Host Controllers</Location>
+  </Item>
+  <Item Id="Item:BrainBSP:UsbAudioUac1:BRAINMX28">
+    <Title>Clean-Room USB Audio Class 1.0 (UAC1) Playback Driver</Title>
+    <Description>MIT clean-room UAC1 isochronous playback driver (usbaudio_brain.dll -> WAV1:) for USB DACs and headsets in USB Host mode</Description>
+    <Type>BspSpecific</Type>
+    <Variable>BSP_BRAIN_USBAUDIO</Variable>
+    <SupportedCpuId>Cpu:ARMV4I</SupportedCpuId>
+    <Module>usbaudio_brain.dll</Module>
+    <Location>Device Drivers\Audio</Location>
+  </Item>
+  <Item Id="Item:BrainBSP:UsbModeApp:BRAINMX28">
+    <Title>Brain USB0 Role Switcher and USB Audio Test Utility</Title>
+    <Description>Switches USB0 between RNDIS, Serial, and Host via Hive registry and plays a 440 Hz test tone on USB Audio</Description>
+    <Type>BspSpecific</Type>
+    <Variable>BSP_BRAIN_USBMODE_APP</Variable>
+    <SupportedCpuId>Cpu:ARMV4I</SupportedCpuId>
+    <Module>brain_usbmode.exe</Module>
+    <Location>Device Drivers\Diagnostics</Location>
   </Item>
   <Item Id="Item:BrainBSP:M6SdTest:BRAINMX28">
     <Title>Brain M6 External microSD Verifier</Title>

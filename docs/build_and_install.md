@@ -1,4 +1,4 @@
-# Build & Installation Guide (`BRAINMX28` v0.2)
+# Build & Installation Guide (`BRAINMX28` v0.3)
 
 This guide covers setting up the build host, clean-deploying the MIT BSP overlay into `C:\WINCE600`, building both `BrainBringup` and `BrainDesktop`, installing `EDSA1EXE.BIN` onto an external microSD card, and recovering to the stock SHARP OS.
 
@@ -36,7 +36,7 @@ python tools\deploy_bsp.py --clean
 2. Copies only the explicit safe allowlist of non-board-specific glue files from `C:\WINCE600\PLATFORM\iMX28-EVK-PDK1_9`.
 3. Overlays every MIT-licensed file from `PLATFORM\BRAINMX28` on top.
 4. Syncs `OSDesigns\BrainBringup` and `OSDesigns\BrainDesktop` into `C:\WINCE600\OSDesigns\`.
-5. Runs post-deploy safety assertions (blocks `SDHC1`, `SSP0` tokens, `GPMI_D04..D07`, `AutoFormat=1`, `oal_power_*`, `oal_intr_mx28`, `HW_RTC_PERSISTENT0`, `ENABLE_WATCH_DOG`, and forbidden EVK files).
+5. Runs post-deploy safety assertions (blocks `SDHC1`, `SSP0` tokens, `GPMI_D04..D07`, `AutoFormat=1`, `oal_power_*`, `oal_intr_mx28`, `HW_RTC_PERSISTENT0`, `ENABLE_WATCH_DOG`, `HW_POWER_5VCTRL`, `CHARGE_4P2_ILIMIT`, `USB1`/`UTMI1`, EVK USB GPIOs, `wavedev2_sgtl5000`, CR/LF in `.lnk` shortcuts, and forbidden EVK files).
 
 ---
 
@@ -52,7 +52,7 @@ On 64-bit Windows, Platform Builder's AnyCPU `pbxmlutils.exe` fails to find 32-b
 # Minimal kernel / OAL bringup image (~1.3 MiB)
 python tools\build_bsp.py --design BrainBringup --config Retail
 
-# Full Japanese desktop + input + external microSD image (~12.6 MiB)
+# Full Japanese desktop + input + external microSD + USB + ActiveSync image (~13.6 MiB)
 python tools\build_bsp.py --design BrainDesktop --config Retail
 ```
 
@@ -66,7 +66,7 @@ python tools\build_bsp.py --design BrainDesktop --config Retail --quick-bsp
 
 ### Optional Diagnostic Verifier Apps
 
-`BrainDesktop` boots cleanly to the Japanese desktop by default in `v0.2` with persistent Hive-Based Registry and user Shell Folders under `\Storage Card\System\`, hardware RTC, read-only PMU battery monitor, and PWM backlight control. To enable one of the built-in interactive diagnostic apps on boot (`Launch95` / `Launch96` / `Launch97`), set the corresponding BSP variable to `"1"` in `OSDesigns\BrainDesktop\BrainDesktop.pbxml` (or select it in the Platform Builder Catalog under `Device Drivers\Diagnostics`):
+`BrainDesktop` boots cleanly to the Japanese desktop by default in `v0.3` with persistent Hive-Based Registry and user Shell Folders under `\Storage Card\System\`, hardware RTC, read-only PMU battery monitor, PWM backlight control, USB0 Function (RNDIS + ActiveSync default, switchable to USB Serial / Mass Storage / USB Host + UAC1 USB Audio via **Start -> Programs -> `Brain USB Audio`**). Note: when upgrading from `v0.2` to `v0.3`, delete or rename `\Storage Card\System\system.hv` once so the new USB/Audio/ActiveSync ROM registry keys are populated into the Hive. To enable one of the built-in interactive diagnostic apps on boot (`Launch95` / `Launch96` / `Launch97`), set the corresponding BSP variable to `"1"` in `OSDesigns\BrainDesktop\BrainDesktop.pbxml` (or select it in the Platform Builder Catalog under `Device Drivers\Diagnostics`):
 - `BSP_BRAIN_M4_TEST=1` -> `m4_disp_test.exe` (800×480 display geometry/color verifier)
 - `BSP_BRAIN_M5_TEST=1` -> `m5_input_test.exe` (I²C1 keyboard, touch pad, IME 3.1, calibration verifier)
 - `BSP_BRAIN_M6_TEST=1` -> `m6_sd_test.exe` (external microSD store isolation, read/write, and OAL ring log verifier)

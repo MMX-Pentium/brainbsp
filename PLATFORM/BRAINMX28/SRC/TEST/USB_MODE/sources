@@ -1,0 +1,19 @@
+!if 0
+MIT License - SHARP Brain CE 6.0 BSP (BRAINMX28)
+USB0 Role Switcher (Function RNDIS/Serial vs Host) & USB Audio Test Utility.
+!endif
+
+!IF "$(BSP_BRAIN_USBMODE_APP)" != "1"
+SKIPBUILD=1
+!ENDIF
+
+TARGETNAME=brain_usbmode
+TARGETTYPE=PROGRAM
+RELEASETYPE=PLATFORM
+EXEENTRY=WinMainCRTStartup
+
+TARGETLIBS=\
+    $(_SYSGENSDKROOT)\lib\$(_CPUINDPATH)\coredll.lib
+
+SOURCES=\
+    brain_usbmode.c

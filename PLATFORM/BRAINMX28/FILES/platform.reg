@@ -1,6 +1,8 @@
 ; MIT License - SHARP Brain CE 6.0 BSP (BRAINMX28)
-; Safe platform registry for PW-SH1 bringup.
-; Internal eMMC (SSP0 / SDHC1) is NEVER registered. Auto-format is strictly disabled.
+; PW-SH1 platform registry:
+;   - External microSD (SSP1 / SDHC2) mounts first in Boot Phase 1 (DSK1:).
+;   - Internal eMMC (SSP0) mounts in Boot Phase 2 via emmc_brain.dll (DSK9:, MountHidden=1).
+;   - Auto-partition and auto-format are strictly disabled across all storage profiles.
 
 ; @CESYSGEN IF CE_MODULES_DEVICE
 ; NOTE: cspddk.dll exports naked Init/Deinit (NO Prefix!). Omitting "Prefix"
@@ -267,6 +269,202 @@ ENDIF
     "AutoFormat"=dword:0
     "DisableAutoFormat"=dword:1
     "DisableFormat"=dword:1
+
+; PW-SH1 internal eMMC (SSP0) clean-room block driver (Boot Phase 2, after SD Hive)
+; Note: CE 6.0 MountHidden=1 (AFS_FLAG_HIDDEN) omits the mount-point name entirely (BINFS only).
+; Use MountHidden=0 + MountSystem=1 so \InternalFlash mounts cleanly as a system-hidden volume
+; (hidden in Explorer by default, directly accessible via \InternalFlash in address bar or CMD).
+; @CESYSGEN IF CE_MODULES_FSDMGR
+IF BSP_BRAIN_INTERNAL_EMMC
+[HKEY_LOCAL_MACHINE\Drivers\BuiltIn\BrainEMMC]
+    "Prefix"="DSK"
+    "Dll"="emmc_brain.dll"
+    "Index"=dword:9
+    "Order"=dword:30
+    "Profile"="InternalEMMC"
+    "IClass"=multi_sz:"{A4E7EDDA-E575-4252-9D6B-4195D48BB865}","{8DD679CE-8AB4-43c8-A14A-EA4963FAA715}"
+
+[HKEY_LOCAL_MACHINE\System\StorageManager\Profiles\InternalEMMC]
+    "Name"="Internal eMMC"
+    "Folder"="InternalFlash"
+    "PartitionDriver"="mspart.dll"
+    "DefaultFileSystem"="FATFS"
+    "AutoMount"=dword:1
+    "MountHidden"=dword:0
+    "MountSystem"=dword:1
+    "MountAsBootable"=dword:0
+    "AutoPart"=dword:0
+    "AutoFormat"=dword:0
+    "DisableAutoFormat"=dword:1
+    "DisableFormat"=dword:1
+
+[HKEY_LOCAL_MACHINE\System\StorageManager\Profiles\InternalEMMC\FATFS]
+    "AutoMount"=dword:1
+    "MountHidden"=dword:0
+    "MountSystem"=dword:1
+    "MountAsBootable"=dword:0
+    "AutoPart"=dword:0
+    "AutoFormat"=dword:0
+    "DisableAutoFormat"=dword:1
+    "DisableFormat"=dword:1
+
+[HKEY_LOCAL_MACHINE\System\StorageManager\Profiles\InternalEMMC\EXFAT]
+    "AutoMount"=dword:1
+    "MountHidden"=dword:0
+    "MountSystem"=dword:1
+    "MountAsBootable"=dword:0
+    "AutoPart"=dword:0
+    "AutoFormat"=dword:0
+    "DisableAutoFormat"=dword:1
+    "DisableFormat"=dword:1
+ENDIF
+; @CESYSGEN ENDIF CE_MODULES_FSDMGR
+
+[HKEY_LOCAL_MACHINE\System\StorageManager\Profiles\USBHDProfile]
+    "AutoMount"=dword:1
+    "AutoPart"=dword:0
+    "AutoFormat"=dword:0
+    "DisableAutoFormat"=dword:1
+    "DisableFormat"=dword:1
+
+[HKEY_LOCAL_MACHINE\System\StorageManager\Profiles\USBHDProfile\FATFS]
+    "AutoMount"=dword:1
+    "AutoPart"=dword:0
+    "AutoFormat"=dword:0
+    "DisableAutoFormat"=dword:1
+    "DisableFormat"=dword:1
+
+[HKEY_LOCAL_MACHINE\System\StorageManager\Profiles\USBHDProfile\EXFAT]
+    "AutoMount"=dword:1
+    "AutoPart"=dword:0
+    "AutoFormat"=dword:0
+    "DisableAutoFormat"=dword:1
+    "DisableFormat"=dword:1
+
+[HKEY_LOCAL_MACHINE\System\StorageManager\Profiles\USBFDProfile]
+    "AutoMount"=dword:1
+    "AutoPart"=dword:0
+    "AutoFormat"=dword:0
+    "DisableAutoFormat"=dword:1
+    "DisableFormat"=dword:1
+
+[HKEY_LOCAL_MACHINE\System\StorageManager\Profiles\USBFDProfile\FATFS]
+    "AutoMount"=dword:1
+    "AutoPart"=dword:0
+    "AutoFormat"=dword:0
+    "DisableAutoFormat"=dword:1
+    "DisableFormat"=dword:1
+
+[HKEY_LOCAL_MACHINE\System\StorageManager\Profiles\USBFDProfile\EXFAT]
+    "AutoMount"=dword:1
+    "AutoPart"=dword:0
+    "AutoFormat"=dword:0
+    "DisableAutoFormat"=dword:1
+    "DisableFormat"=dword:1
+
+; PW-SH1 USB0 Function (Device) Controller (default active; mutually exclusive with HCD_HSOTG)
+; @CESYSGEN IF CE_MODULES_USBFN
+IF BSP_NOUSB !
+IF BSP_USB_HSOTG_CLIENT
+[HKEY_LOCAL_MACHINE\Drivers\BuiltIn\UFN]
+    "Prefix"="UFN"
+    "Dll"="usbfn.dll"
+    "Index"=dword:1
+    "Order"=dword:22
+    "Flags"=dword:0
+    "MemBase"=dword:80080000
+    "MemLen"=dword:00001000
+    "Irq"=dword:5D
+    "Priority256"=dword:64
+    "OTGSupport"=dword:0
+    "OTGGroup"="01"
+    "BusIoctl"=dword:2a0048
+    "IClass"=multi_sz:"{E2BDC372-598F-4619-BC50-54B3F7848D35}=%b","{6F40791D-300E-44E4-BC38-E0E63CA8375C}=%b"
+
+; Default USB0 Function client: RNDIS Ethernet (switchable to Mass_Storage_Class or
+; Serial_Class via brain_usbmode.exe). InternetSharing=1 selects USB class E0/01/03
+; so Windows 10/11 auto-binds wceisvista.inf (RNDIS) instead of usbser.inf (Serial).
+; @CESYSGEN IF CE_MODULES_RNDISFN
+[HKEY_LOCAL_MACHINE\Comm\RndisFn\InternetSharing]
+    "Enabled"=dword:1
+
+[HKEY_LOCAL_MACHINE\Drivers\USB\FunctionDrivers]
+    "DefaultClientDriver"=-
+[HKEY_LOCAL_MACHINE\Drivers\USB\FunctionDrivers]
+    "DefaultClientDriver"="RNDIS"
+
+[HKEY_LOCAL_MACHINE\Drivers\USB\FunctionDrivers\RNDIS]
+    "Manufacturer"="SHARP Brain CE6"
+    "Product"="SHARP Brain RNDIS"
+    "idProduct"=-
+    "idProduct"=dword:0302
+    "idProductInternetSharing"=dword:0303
+; @CESYSGEN ENDIF CE_MODULES_RNDISFN
+
+; USB Mass Storage Function driver kept available with NO disk bound by default
+; ("DeviceName"=- deletes common.reg's DSK1: default because BrainDesktop keeps its
+; active Registry Hive on DSK1:). Set DeviceName explicitly only on a non-Hive store.
+; @CESYSGEN IF CE_MODULES_USBMSFN
+[HKEY_LOCAL_MACHINE\Drivers\USB\FunctionDrivers\Mass_Storage_Class]
+    "DeviceName"=-
+    "Removable"=dword:1
+    "SerialNumber"="5057534831303031"
+    "Manufacturer"="SHARP Brain CE6"
+    "Product"="SHARP Brain Mass Storage"
+; @CESYSGEN ENDIF CE_MODULES_USBMSFN
+
+; Clean product strings for ActiveSync / CE USB Serial Function
+; @CESYSGEN IF CE_MODULES_SERIALUSBFN
+[HKEY_LOCAL_MACHINE\Drivers\USB\FunctionDrivers\Serial_Class]
+    "Manufacturer"="SHARP Brain CE6"
+    "Product"="SHARP Brain USB Serial"
+; @CESYSGEN ENDIF CE_MODULES_SERIALUSBFN
+ENDIF
+ENDIF
+; @CESYSGEN ENDIF CE_MODULES_USBFN
+
+; PW-SH1 USB0 Pure Host (EHCI) Controller (disabled by default via Flags=4 [DEVFLAGS_NOLOAD];
+; enable via brain_usbmode.exe -> Hive registry -> Reboot; requires externally powered OTG hub)
+; @CESYSGEN IF CE_MODULES_USBHOST
+IF BSP_NOUSB !
+IF BSP_USB_HSOTG_HOST
+[HKEY_LOCAL_MACHINE\Drivers\BuiltIn\HCD_HSOTG]
+    "Prefix"="HCD"
+    "Dll"="hcd_hsotg.dll"
+    "Order"=dword:22
+    "Flags"=dword:4
+    "Class"=dword:0c
+    "SubClass"=dword:03
+    "ProgIF"=dword:20
+    "MemBase"=dword:80080000
+    "MemLen"=dword:00001000
+    "irq"=dword:5D
+    "HcdCapability"=dword:4
+    "OTGSupport"=dword:0
+    "OTGGroup"="01"
+ENDIF
+ENDIF
+; @CESYSGEN ENDIF CE_MODULES_USBHOST
+
+; Clean-room MIT USB Audio Class 1.0 (UAC1) playback driver (AudioControl interface 01_01)
+; @CESYSGEN IF CE_MODULES_USBD
+; @CESYSGEN IF CE_MODULES_WAVEAPI
+IF BSP_NOUSB !
+IF BSP_NOAUDIO !
+IF BSP_BRAIN_USBAUDIO
+[HKEY_LOCAL_MACHINE\Drivers\USB\LoadClients\Default\Default\1_1\BrainUsbAudio]
+    "DLL"="usbaudio_brain.dll"
+
+[HKEY_LOCAL_MACHINE\Drivers\USB\ClientDrivers\BrainUsbAudio\WavDev]
+    "Prefix"="WAV"
+    "Dll"="usbaudio_brain.dll"
+    "Index"=dword:1
+    "IClass"="{37168569-61C4-45fd-BD54-9442C7DBA46F}"
+ENDIF
+ENDIF
+ENDIF
+; @CESYSGEN ENDIF CE_MODULES_WAVEAPI
+; @CESYSGEN ENDIF CE_MODULES_USBD
 
 ; @CESYSGEN IF CE_MODULES_DISPLAY
 IF BSP_BRAIN_DISPLAY_8080

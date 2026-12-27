@@ -1,0 +1,11 @@
+; MIT License - SHARP Brain CE 6.0 BSP (BRAINMX28)
+LIBRARY emmc_brain
+
+EXPORTS
+    DSK_Init
+    DSK_Deinit
+    DSK_Open
+    DSK_Close
+    DSK_IOControl
+    DSK_PowerUp
+    DSK_PowerDown

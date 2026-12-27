@@ -4,4 +4,5 @@ DIRS= \
     BRINGUP_DIAG \
     M4_DISP_TEST \
     M5_INPUT_TEST \
-    M6_SD_TEST
+    M6_SD_TEST \
+    USB_MODE

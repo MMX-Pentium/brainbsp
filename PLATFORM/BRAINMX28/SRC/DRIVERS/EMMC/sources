@@ -1,0 +1,28 @@
+!if 0
+MIT License - SHARP Brain CE 6.0 BSP (BRAINMX28)
+Clean-room PW-SH1 internal eMMC (SSP0) stream block driver (emmc_brain.dll).
+Exposes internal eMMC under Profile="InternalEMMC" with MountHidden=1.
+!endif
+
+!IF "$(BSP_BRAIN_INTERNAL_EMMC)" != "1"
+SKIPBUILD=1
+!ENDIF
+
+TARGETNAME=emmc_brain
+TARGETTYPE=DYNLINK
+RELEASETYPE=PLATFORM
+DLLENTRY=_DllMainCRTStartup
+DEFFILE=emmc_brain.def
+
+INCLUDES=\
+    $(_TARGETPLATROOT)\SRC\BOARD\PWSH1; \
+    $(_TARGETPLATROOT)\SRC\INC; \
+    $(INCLUDES)
+
+TARGETLIBS=\
+    $(_SYSGENSDKROOT)\lib\$(_CPUINDPATH)\coredll.lib \
+    $(_SYSGENOAKROOT)\lib\$(_CPUINDPATH)\ceddk.lib \
+    $(_TARGETPLATROOT)\lib\$(_CPUDEPPATH)\cspddk.lib
+
+SOURCES=\
+    emmc_brain.c

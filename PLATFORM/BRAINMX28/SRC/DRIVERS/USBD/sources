@@ -1,0 +1,35 @@
+!if 0
+MIT License - SHARP Brain CE 6.0 BSP (BRAINMX28)
+PW-SH1 USB0 Function (Device) driver (usbfn.dll).
+Links installed PDK1_9 SoC libraries with clean-room MIT PW-SH1 board glue.
+!endif
+
+!IF "$(BSP_NOUSB)" == "1" || "$(BSP_USB_HSOTG_CLIENT)" == "" || "$(SYSGEN_USBFN)" == ""
+SKIPBUILD=1
+!ENDIF
+
+TARGETNAME=usbfn
+TARGETTYPE=DYNLINK
+RELEASETYPE=PLATFORM
+
+DEFFILE=usbfn.def
+DLLENTRY=_DllEntryCRTStartup
+
+CDEFINES=$(CDEFINES) -DCEDDK_USEDDKMACRO -DUSB_WAKEUP_NONE
+
+SOURCELIBS=\
+    $(_PLATCOMMONLIB)\$(_CPUINDPATH)\usb_usbfn_$(_SOCDIR).lib \
+    $(_PLATCOMMONLIB)\$(_CPUINDPATH)\usb_ufnmddbase_$(_COMMONSOCDIR).lib \
+    $(_PLATCOMMONLIB)\$(_CPUINDPATH)\usb_usbfn_os_$(_SOCDIR).lib \
+    $(_SYSGENOAKROOT)\lib\$(_CPUINDPATH)\ceosutil.lib \
+    $(_SYSGENOAKROOT)\lib\$(_CPUINDPATH)\defbuslib.lib
+
+TARGETLIBS=\
+    $(_SYSGENOAKROOT)\lib\$(_CPUINDPATH)\ceddk.lib \
+    $(_SYSGENSDKROOT)\lib\$(_CPUINDPATH)\coredll.lib \
+    $(_TARGETPLATROOT)\lib\$(_CPUDEPPATH)\cspddk.lib
+
+SOURCES=\
+    hwinit_brain.c \
+    i_usbclock.c \
+    i_usbutils.c

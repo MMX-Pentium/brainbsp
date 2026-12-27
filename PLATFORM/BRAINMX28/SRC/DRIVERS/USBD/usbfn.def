@@ -1,0 +1,13 @@
+; MIT License - SHARP Brain CE 6.0 BSP (BRAINMX28)
+LIBRARY usbfn
+
+EXPORTS
+    UFN_Init
+    UFN_PreDeinit
+    UFN_Deinit
+    UFN_Open
+    UFN_PreClose
+    UFN_Close
+    UFN_PowerDown
+    UFN_PowerUp
+    UFN_IOControl

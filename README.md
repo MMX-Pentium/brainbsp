@@ -1,12 +1,12 @@
-# BRAINMX28 (`v0.2`) — Clean-Room Windows Embedded CE 6.0 BSP for SHARP Brain (i.MX28)
+# BRAINMX28 (`v0.3`) — Clean-Room Windows Embedded CE 6.0 BSP for SHARP Brain (i.MX28)
 
 MIT-licensed, clean-room Windows Embedded CE 6.0 BSP targeting SHARP Brain PW-Sx1 electronic dictionaries (reference hardware: **PW-SH1**, NXP i.MX28 ARM926EJ-S, 128 MiB LPDDR).
 
-Boots directly from external microSD (`EDSA1EXE.BIN`) via the stock SHARP EBOOT bootloader into a full Japanese Windows Embedded CE 6.0 Desktop while keeping internal eMMC (`SSP0`) completely untouched.
+Boots directly from external microSD (`EDSA1EXE.BIN`) via the stock SHARP EBOOT bootloader into a full Japanese Windows Embedded CE 6.0 Desktop with external microSD Hive persistence, USB0 Function/ActiveSync/Host, UAC1 USB Audio, and optional surface-protected internal eMMC block access (`DSK9:`).
 
 ---
 
-## v0.2 Feature Status (Verified on PW-SH1)
+## v0.3 Feature Status (Verified on PW-SH1)
 
 | Subsystem | Status | Implementation Summary |
 |---|---|---|
@@ -19,13 +19,16 @@ Boots directly from external microSD (`EDSA1EXE.BIN`) via the stock SHARP EBOOT 
 | Japanese Desktop & IME | **Verified** | Standard Shell, Japanese locale `0411`, `msgothic_1_70.ac3` (2.45 MiB) + 256 KiB glyph cache, Japanese IME 3.1 (`SYSGEN_IMEJPN`), WordPad, Command Prompt |
 | Keyboard (I²C1) | **Verified** | `I2C2:` (`PWM0`/`PWM1`, 3.3V) + clean-room `kbd_brain.dll` (`BKB1:`, `0x28`, `GPIO4_2` IRQ) + `KbdNopJpn2.dll`; full QWERTY, Symbol (`0x19`) number/symbol layer, IME toggle (`Memo` or `Symbol+Fn`), `HOME` -> Start |
 | Touchscreen & Bezel Keys | **Verified** | Clean-room single-IRQ 4-wire LRADC driver (`touch_brain_lradc.c`) with PW-SH1 calibrated defaults + 7 right-hand bezel touch soft-buttons (`HOME`, `大`, `小`, `決定`, `戻る`, `ツール`, `操作機能`) |
-| External microSD (`SSP1`) | **Verified** | 4-bit `SDHC2` (`Index=2`, `GPMI_D00..D03`, `GPIO2_21` Active-Low power), in-spec 144 MHz SSP1 clock (`REF_IO0=432 MHz`), Boot Phase 1 sync wait, software hot-plug polling (`CMD13` / `CMD0+CMD8/CMD55/CMD1`), multi-layer internal eMMC (`SSP0`) isolation |
+| External microSD (`SSP1`) | **Verified** | 4-bit `SDHC2` (`Index=2`, `GPMI_D00..D03`, `GPIO2_21` Active-Low power), in-spec 144 MHz SSP1 clock (`REF_IO0=432 MHz`), Boot Phase 1 sync wait, software hot-plug polling (`CMD13` / `CMD0+CMD8/CMD55/CMD1`); `sdhc.dll` strictly rejects `Index != 2` |
+| Internal eMMC (`SSP0` / `DSK9:`) | **Verified (block/MBR)** | Clean-room MIT standalone PIO block driver (`emmc_brain.dll`, `Order=0x30` Boot Phase 2, `Index=9` -> `DSK9:`, `Profile="InternalEMMC"`, 4-bit 24 MHz, >2 GiB `EXT_CSD` sector mode). Surface-protected via `MountSystem=1`, `MountAsBootable=0`, `AutoPart=0`, `AutoFormat=0`, `DisableFormat=1`, `IOCTL_DISK_FORMAT_MEDIA` refusal, and immutable Sector 0 (in-RAM MBR normalization for SHARP `boot=0x02` entries). Note: stock PW-SH1 proprietary NAND layout (`P0` LBA `198912` all-zero first sector) is left untouched (`ERROR_BAD_FORMAT`, never auto-formatted) |
 | Persistent Hive & User Storage | **Verified** | Hive-Based Registry (`\Storage Card\System\system.hv`, `Profile\default\user.hv`, `default.vol`) and persistent Shell Folders (`My Documents`, `Favorites`, `Application Data`, `Program Files`, `Recent`, `StartUp`) initialized safely at boot (`brain_userdir.exe`) |
+| USB0 Function (RNDIS / ActiveSync / Serial / MSC) | **Verified** | Clean-room MIT `USB0` PHY/clock/board glue (`usbclock_brain.c`, `usbutils_brain.c`, `usbfn.dll` linking PDK1_9 MDD/PDD) with zero PMU/EVK-GPIO writes. RNDIS uses `InternetSharing=1` (`Class E0/01/03`) for automatic Windows 10/11 `wceisvista.inf` binding + ActiveSync (`repllog`/`rapisrv`/`cefobj`). USB Serial (`Serial_Class`) and USB Mass Storage (`usbmsfn.dll`, no disk bound by default to protect SD Hive) are switchable via `brain_usbmode.exe` |
+| USB0 Host & USB Audio (UAC1) | **Implemented** *(unverified on HW pending self-powered OTG hub)* | Clean-room MIT `hcd_hsotg.dll` glue (HID keyboard/mouse + USB Storage, no VBUS boost on PW-SH1 — requires externally powered OTG hub) + clean-room MIT USB Audio Class 1.0 playback driver (`usbaudio_brain.dll` -> dynamic `WAV1:`) + 440 Hz tone test in `brain_usbmode.exe` |
 
-### Out of Scope for v0.2 (Future Work — v0.3+)
-- USB Host / Function (`USB0`)
-- Audio (`I2C0` SGTL5000 + `SAIF0`/`SAIF1` with clean-room PW-SH1 board glue avoiding `GPMI_D00` SD conflict)
-- Hinge/lid power transitions and suspend/resume (`OEMPowerOff`)
+### Out of Scope for v0.3 (Known Hardware / Clean-Room Constraints)
+- **Built-in Audio (Yamaha YMU818B)**: PW-SH1 does **not** use an NXP SGTL5000 codec; its internal Yamaha YMU818B audio IC has no public datasheet, and reverse-engineered register tables from SHARP firmware are excluded under clean-room policy. Use USB Audio Class 1.0 (`usbaudio_brain.dll`) in USB Host mode instead.
+- **Stock SHARP Proprietary eMMC Volume Format**: `emmc_brain.dll` exposes the internal eMMC safely as `DSK9:` (`Profile="InternalEMMC"`) and parses standard MBR/FAT partitions, but does not reverse-engineer SHARP's proprietary internal `\NAND`..`\NAND4` container format.
+- **Hinge/lid power transitions and suspend/resume (`OEMPowerOff`)**: Safe stub only.
 
 ---
 
@@ -67,11 +70,11 @@ Copy the generated `out\BrainDesktop\sd_a0\EDSA1EXE.BIN` (`0xA0200000` uncached-
 
 ## Hardware Safety Design
 
-- **Internal eMMC (`SSP0`) Strict Isolation**:
-  - Compile-time `!ERROR` abort if `BSP_SSP1_SDHC=1` in `SRC/DRIVERS/SDHC/sources`.
-  - Deploy-time AST/text safety scan (`tools/deploy_bsp.py`) blocks `SDHC1`, `DDK_IOMUX_SSP0_*`, `CSP_BASE_REG_PA_SSP0`, `DDK_IOMUX_SSP1_D4..D7`, `AutoFormat=1`, `AutoPart=1`, `oal_power_*`, `oal_intr_mx28`, `HW_RTC_PERSISTENT0`, and `ENABLE_WATCH_DOG`.
-  - Runtime `SHC_Init=BrainShcInit` gate rejects any registry instance with `Index != 2` before PDK1_9 `SHC_Init()` / `SDInitialize()` can map or ungate `SSP0`.
-  - Storage Manager `AutoPart=0`, `AutoFormat=0`, `DisableAutoFormat=1`, `DisableFormat=1` are set on all `SDMemory` and `MMC` keys (`FATFS` and `EXFAT`).
+- **Storage & Internal eMMC (`SSP0`) Guardrails**:
+  - `sdhc.dll` remains strictly external microSD (`SSP1` / `Index=2`) only: compile-time `!ERROR` if `BSP_SSP1_SDHC=1`, deploy-time safety scan blocks `SDHC1` / `SSP0` / `GPMI_D04..D07` in `SRC/DRIVERS/SDHC`, and runtime `SHC_Init=BrainShcInit` rejects `Index != 2`.
+  - Internal eMMC (`SSP0`) is handled separately by clean-room `emmc_brain.dll` (`BSP_BRAIN_INTERNAL_EMMC=1`, `Order=0x30` Boot Phase 2, fixed `Index=9` -> `DSK9:`) with `MountSystem=1`, `MountAsBootable=0`, `IOCTL_DISK_FORMAT_MEDIA` refusal, and immutable Sector 0 write protection so stock SHARP MBR/boot partitions stay intact.
+  - Storage Manager `AutoPart=0`, `AutoFormat=0`, `DisableAutoFormat=1`, `DisableFormat=1` are enforced on all `SDMemory`, `MMC`, `InternalEMMC`, `USBHDProfile`, and `USBFDProfile` keys (`FATFS` and `EXFAT`).
+  - Deploy-time static audit (`tools/deploy_bsp.py`) blocks `AutoFormat=1`, `AutoPart=1`, `oal_power_*`, `oal_intr_mx28`, `HW_RTC_PERSISTENT0`, `ENABLE_WATCH_DOG`, `HW_POWER_5VCTRL`, `CHARGE_4P2_ILIMIT`, `USB1`/`UTMI1`, EVK USB GPIOs, `wavedev2_sgtl5000`, and CR/LF in `.lnk` shortcuts.
 - **Electrical / Memory / PMU Protection**:
   - PDK1_9 `oal_power_mx28_fsl_v2_pdk1_9.lib` (DDR2/PMU rewrite) is excluded. EBOOT's LPDDR timings, PMU voltage rails, PLL0, LCD 1.8V pads, and RTC persistent registers remain untouched.
   - All IOMUX pad voltage calls specify explicit `1V8` or `3V3` (never `DDK_IOMUX_PAD_VOLTAGE_RESERVED`, which aliases `0 == 1V8`).
@@ -82,7 +85,7 @@ Copy the generated `out\BrainDesktop\sd_a0\EDSA1EXE.BIN` (`0xA0200000` uncached-
 
 - [Build & Installation Guide](docs/build_and_install.md)
 - [PW-SH1 Hardware Specification & Source Attribution](docs/hardware_spec_sources.md)
-- [v0.2 Verification & Acceptance Checklist](docs/verification_checklist.md)
+- [v0.3 Verification & Acceptance Checklist](docs/verification_checklist.md)
 
 ## License
 

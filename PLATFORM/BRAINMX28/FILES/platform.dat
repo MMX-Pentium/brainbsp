@@ -1,2 +1,8 @@
 ; MIT License - SHARP Brain CE 6.0 BSP (BRAINMX28)
 root:-Directory("\Temp")
+
+; @CESYSGEN IF SHELL_MODULES_EXPLORER
+IF BSP_BRAIN_USBMODE_APP
+Directory("\Windows\LOC_PROGRAMS_DIR"):-File("Brain USB Audio.lnk", "\Windows\brain_usbmode.lnk")
+ENDIF
+; @CESYSGEN ENDIF SHELL_MODULES_EXPLORER

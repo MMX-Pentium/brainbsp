@@ -25,6 +25,19 @@
     <Feature Name="Item" CatalogItemId="Item:MS:sysgen_sd_memory" />
     <Feature Name="Item" CatalogItemId="Item:MS:sysgen_fatfs" />
     <Feature Name="Item" CatalogItemId="Item:MS:sysgen_mspart" />
+    <Feature Name="Item" CatalogItemId="Item:MS:sysgen_tcpip" />
+    <Feature Name="Item" CatalogItemId="Item:MS:sysgen_usbfn" />
+    <Feature Name="Item" CatalogItemId="Item:MS:sysgen_usbfn_ethernet" />
+    <Feature Name="Item" CatalogItemId="Item:MS:sysgen_usbfn_serial" />
+    <Feature Name="Item" CatalogItemId="Item:MS:sysgen_usbfn_storage" />
+    <Feature Name="Item" CatalogItemId="Item:MS:sysgen_as_base" />
+    <Feature Name="Item" CatalogItemId="Item:MS:sysgen_as_file" />
+    <Feature Name="Item" CatalogItemId="Item:MS:sysgen_usb" />
+    <Feature Name="Item" CatalogItemId="Item:MS:sysgen_usb_hid" />
+    <Feature Name="Item" CatalogItemId="Item:MS:sysgen_usb_hid_keyboard" />
+    <Feature Name="Item" CatalogItemId="Item:MS:sysgen_usb_hid_mouse" />
+    <Feature Name="Item" CatalogItemId="Item:MS:sysgen_usb_storage" />
+    <Feature Name="Item" CatalogItemId="Item:MS:sysgen_audio" />
     <Feature Name="Item" CatalogItemId="Item:MS:sysgen_gdi_alphablend" />
     <Feature Name="Item" CatalogItemId="Item:MS:sysgen_gradfill" />
   </FeatureCollection>
@@ -52,11 +65,18 @@
         <Entry Name="IMGSDBUS2" Value="1" />
         <Entry Name="BSP_SSP1_SDHC" Value="" />
         <Entry Name="BSP_SSP2_SDHC" Value="1" />
+        <Entry Name="BSP_BRAIN_INTERNAL_EMMC" Value="1" />
         <Entry Name="PRJ_ENABLE_FSREGHIVE" Value="1" />
         <Entry Name="BSP_BRAIN_SD_HIVE" Value="1" />
         <Entry Name="BSP_BRAIN_SD_USERDIR" Value="1" />
         <Entry Name="BSP_NOBATTERY" Value="" />
         <Entry Name="BSP_BRAIN_BACKLIGHT" Value="1" />
+        <Entry Name="BSP_NOUSB" Value="" />
+        <Entry Name="BSP_USB_HSOTG_CLIENT" Value="1" />
+        <Entry Name="BSP_USB_HSOTG_HOST" Value="1" />
+        <Entry Name="BSP_NOAUDIO" Value="" />
+        <Entry Name="BSP_BRAIN_USBAUDIO" Value="1" />
+        <Entry Name="BSP_BRAIN_USBMODE_APP" Value="1" />
         <Entry Name="BSP_BRAIN_BRINGUP_DIAG" Value="" />
         <Entry Name="BSP_BRAIN_M4_TEST" Value="" />
         <Entry Name="BSP_BRAIN_M5_TEST" Value="" />
@@ -96,11 +116,18 @@
         <Entry Name="IMGSDBUS2" Value="1" />
         <Entry Name="BSP_SSP1_SDHC" Value="" />
         <Entry Name="BSP_SSP2_SDHC" Value="1" />
+        <Entry Name="BSP_BRAIN_INTERNAL_EMMC" Value="1" />
         <Entry Name="PRJ_ENABLE_FSREGHIVE" Value="1" />
         <Entry Name="BSP_BRAIN_SD_HIVE" Value="1" />
         <Entry Name="BSP_BRAIN_SD_USERDIR" Value="1" />
         <Entry Name="BSP_NOBATTERY" Value="" />
         <Entry Name="BSP_BRAIN_BACKLIGHT" Value="1" />
+        <Entry Name="BSP_NOUSB" Value="" />
+        <Entry Name="BSP_USB_HSOTG_CLIENT" Value="1" />
+        <Entry Name="BSP_USB_HSOTG_HOST" Value="1" />
+        <Entry Name="BSP_NOAUDIO" Value="" />
+        <Entry Name="BSP_BRAIN_USBAUDIO" Value="1" />
+        <Entry Name="BSP_BRAIN_USBMODE_APP" Value="1" />
         <Entry Name="BSP_BRAIN_BRINGUP_DIAG" Value="" />
         <Entry Name="BSP_BRAIN_M4_TEST" Value="" />
         <Entry Name="BSP_BRAIN_M5_TEST" Value="" />

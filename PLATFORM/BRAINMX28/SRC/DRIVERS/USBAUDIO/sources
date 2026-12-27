@@ -1,0 +1,27 @@
+!if 0
+MIT License - SHARP Brain CE 6.0 BSP (BRAINMX28)
+Clean-room USB Audio Class 1.0 (UAC1) Isochronous Playback Driver (usbaudio_brain.dll).
+Requires USB Host (SYSGEN_USB) and WaveAPI (SYSGEN_AUDIO).
+!endif
+
+!IF "$(BSP_NOUSB)" == "1" || "$(BSP_NOAUDIO)" == "1" || "$(BSP_BRAIN_USBAUDIO)" != "1"
+SKIPBUILD=1
+!ENDIF
+
+!IF "$(SYSGEN_USB)" == "" || "$(SYSGEN_AUDIO)" == ""
+SKIPBUILD=1
+!ENDIF
+
+TARGETNAME=usbaudio_brain
+TARGETTYPE=DYNLINK
+RELEASETYPE=PLATFORM
+
+DEFFILE=usbaudio_brain.def
+DLLENTRY=DllMain
+
+TARGETLIBS=\
+    $(_SYSGENSDKROOT)\lib\$(_CPUINDPATH)\coredll.lib \
+    $(_SYSGENOAKROOT)\lib\$(_CPUINDPATH)\ceddk.lib
+
+SOURCES=\
+    usbaudio_uac1.c

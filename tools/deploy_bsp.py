@@ -94,6 +94,14 @@ FORBIDDEN_PATTERNS: List[Tuple[str, List[str]]] = [
     ('"AutoFormat"=dword:1', ["FILES"]),
     ('"AutoPart"=dword:1', ["FILES"]),
     ("elftosb", ["FILES"]),
+    ("HW_POWER_5VCTRL", ["SRC/DRIVERS/USBCOMMON", "SRC/DRIVERS/USBD", "SRC/DRIVERS/USBH"]),
+    ("CHARGE_4P2_ILIMIT", ["SRC/DRIVERS/USBCOMMON", "SRC/DRIVERS/USBD", "SRC/DRIVERS/USBH"]),
+    ("DDK_IOMUX_AUART2_TX_1", ["SRC/DRIVERS/USBCOMMON", "SRC/DRIVERS/USBD", "SRC/DRIVERS/USBH"]),
+    ("DDK_IOMUX_AUART2_RX_1", ["SRC/DRIVERS/USBCOMMON", "SRC/DRIVERS/USBD", "SRC/DRIVERS/USBH"]),
+    ("DDK_IOMUX_USB0_ID_0", ["SRC/DRIVERS/USBCOMMON", "SRC/DRIVERS/USBD", "SRC/DRIVERS/USBH"]),
+    ("DDK_CLOCK_GATE_UTMI1", ["SRC/DRIVERS/USBCOMMON", "SRC/DRIVERS/USBD", "SRC/DRIVERS/USBH"]),
+    ("CSP_BASE_REG_PA_USBPHY1", ["SRC/DRIVERS/USBCOMMON", "SRC/DRIVERS/USBD", "SRC/DRIVERS/USBH"]),
+    ("wavedev2_sgtl5000", ["FILES", "SRC/DRIVERS"]),
 ]
 
 FORBIDDEN_FILES: List[str] = [
@@ -138,7 +146,14 @@ def overlay_tree(src_root: Path, dst_root: Path) -> int:
         if path.is_dir():
             continue
         rel = path.relative_to(src_root)
-        copy_file(path, dst_root / rel, ensure_crlf=True)
+        dst = dst_root / rel
+        if path.suffix.lower() == ".lnk":
+            # CE 6.0 Shortcut_GetTarget() passes the entire file after '#' verbatim to
+            # MultiByteToWideChar without stripping CR/LF; any trailing newline breaks launch.
+            dst.parent.mkdir(parents=True, exist_ok=True)
+            dst.write_bytes(path.read_bytes().rstrip(b"\r\n"))
+        else:
+            copy_file(path, dst, ensure_crlf=True)
         count += 1
     return count
 
@@ -199,6 +214,13 @@ def run_safety_checks(plat_dst: Path) -> None:
                     raise RuntimeError(
                         f"SAFETY FAIL: Forbidden token '{needle}' found in {f}"
                     )
+
+    for lnk in plat_dst.rglob("*.lnk"):
+        raw = lnk.read_bytes()
+        if b"\r" in raw or b"\n" in raw:
+            raise RuntimeError(
+                f"SAFETY FAIL: CE shortcut contains CR/LF (breaks SHGetShortcutTarget): {lnk}"
+            )
 
 
 def sync_osdesigns(src_osdesigns: Path, dst_osdesigns: Path, clean: bool) -> List[str]:

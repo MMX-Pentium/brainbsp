@@ -1,0 +1,17 @@
+; MIT License - SHARP Brain CE 6.0 BSP (BRAINMX28)
+LIBRARY usbaudio_brain
+
+EXPORTS
+    USBDeviceAttach
+    USBInstallDriver
+    USBUnInstallDriver
+    WAV_Init
+    WAV_Deinit
+    WAV_Open
+    WAV_Close
+    WAV_Read
+    WAV_Write
+    WAV_Seek
+    WAV_PowerUp
+    WAV_PowerDown
+    WAV_IOControl
