@@ -10,6 +10,7 @@
 #pragma warning(push)
 #pragma warning(disable: 4100 4115 4201 4204 4214)
 #include <windows.h>
+#include <nkexport.h>
 #include <kitl.h>
 #pragma warning(pop)
 
@@ -48,5 +49,8 @@ BOOL OEMKitlIoctl(DWORD code, VOID *pInBuffer, DWORD inSize,
     {
         *pOutSize = 0;
     }
+    /* CE 6.0 KernelIoctl() only falls through from CallKitlIoctl() to
+     * OEMIoControl() when LastError is ERROR_NOT_SUPPORTED (0x32). */
+    NKSetLastError(ERROR_NOT_SUPPORTED);
     return FALSE;
 }
