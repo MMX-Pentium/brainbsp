@@ -42,6 +42,7 @@ IF BSP_BRAIN_KBD_I2C
     "Dll"="kbd_brain.dll"
     "Index"=dword:1
     "Order"=dword:20
+    "HingeControlEnable"=dword:1
 ENDIF
 
 ; External microSD ONLY (SSP1 = PDK1_9 SDHC2 / Index=2, Order=25 after SDBusDriver Order=21).

@@ -1,4 +1,4 @@
-# Build & Installation Guide (`BRAINMX28` v0.3)
+# Build & Installation Guide (`BRAINMX28` v0.4)
 
 This guide covers setting up the build host, clean-deploying the MIT BSP overlay into `C:\WINCE600`, building both `BrainBringup` and `BrainDesktop`, installing `EDSA1EXE.BIN` onto an external microSD card, and recovering to the stock SHARP OS.
 
@@ -66,7 +66,7 @@ python tools\build_bsp.py --design BrainDesktop --config Retail --quick-bsp
 
 ### Optional Diagnostic Verifier Apps
 
-`BrainDesktop` boots cleanly to the Japanese desktop by default in `v0.3` with persistent Hive-Based Registry and user Shell Folders under `\Storage Card\System\`, hardware RTC, read-only PMU battery monitor, PWM backlight control, USB0 Function (RNDIS + ActiveSync default, switchable to USB Serial / Mass Storage / USB Host + UAC1 USB Audio via **Start -> Programs -> `Brain USB Audio`**). Note: when upgrading from `v0.2` to `v0.3`, delete or rename `\Storage Card\System\system.hv` once so the new USB/Audio/ActiveSync ROM registry keys are populated into the Hive. To enable one of the built-in interactive diagnostic apps on boot (`Launch95` / `Launch96` / `Launch97`), set the corresponding BSP variable to `"1"` in `OSDesigns\BrainDesktop\BrainDesktop.pbxml` (or select it in the Platform Builder Catalog under `Device Drivers\Diagnostics`):
+`BrainDesktop` boots cleanly to the Japanese desktop by default in `v0.4` with persistent Hive-Based Registry and user Shell Folders under `\Storage Card\System\`, hardware RTC, read-only PMU battery monitor, PWM backlight control, lid/tablet hinge sensor control, USB0 Function (RNDIS + ActiveSync default, switchable to USB Serial / Mass Storage / USB Host + UAC1 USB Audio via **Start -> Programs -> `Brain USB Audio`**). Note: when upgrading from `v0.2` to `v0.3`/`v0.4`, delete or rename `\Storage Card\System\system.hv` once so the newer ROM registry keys are populated into the Hive. To enable one of the built-in interactive diagnostic apps on boot (`Launch95` / `Launch96` / `Launch97`), select it in the Platform Builder Catalog under `Device Drivers\Diagnostics` (or add the item under `<FeatureCollection Name="BspFeatures">` in `BrainDesktop.pbxml`):
 - `BSP_BRAIN_M4_TEST=1` -> `m4_disp_test.exe` (800×480 display geometry/color verifier)
 - `BSP_BRAIN_M5_TEST=1` -> `m5_input_test.exe` (I²C1 keyboard, touch pad, IME 3.1, calibration verifier)
 - `BSP_BRAIN_M6_TEST=1` -> `m6_sd_test.exe` (external microSD store isolation, read/write, and OAL ring log verifier)

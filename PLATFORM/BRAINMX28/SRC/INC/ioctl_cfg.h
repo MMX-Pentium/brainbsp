@@ -12,7 +12,7 @@ extern "C" {
 #endif
 
 #define IOCTL_PLATFORM_TYPE                 (L"SHARP Brain PW-SH1")
-#define IOCTL_PLATFORM_OEM                  (L"BRAINMX28 Clean-Room BSP")
+#define IOCTL_PLATFORM_OEM                  (L"BRAINMX28 BSP")
 
 #define IOCTL_PROCESSOR_VENDOR              (L"NXP/Freescale")
 #define IOCTL_PROCESSOR_NAME                (L"i.MX28")

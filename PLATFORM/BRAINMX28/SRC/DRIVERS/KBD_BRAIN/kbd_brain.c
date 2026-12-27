@@ -18,6 +18,7 @@
 #include <ceddk.h>
 #include <nkintr.h>
 #include <pkfuncs.h>
+#include <pm.h>
 #include <winioctl.h>
 #pragma warning(pop)
 
@@ -38,8 +39,11 @@
 #define PWSH1_KBD_IRQ_WATCHDOG_MS   2000U
 #define PWSH1_KBD_POLL_FALLBACK_MS  25U
 #define PWSH1_KBD_MAX_DRAIN_LOOP    16U
+#define PWSH1_KBD_REG_PATH          L"Drivers\\BuiltIn\\BrainKbd"
+#define PWSH1_BKL_DEV_NAME          L"BKL1:"
 
-#define IOCTL_BRAIN_KBD_GET_STATS   CTL_CODE(FILE_DEVICE_KEYBOARD, 3200, METHOD_BUFFERED, FILE_ANY_ACCESS)
+#define IOCTL_BRAIN_KBD_GET_STATS       CTL_CODE(FILE_DEVICE_KEYBOARD, 3200, METHOD_BUFFERED, FILE_ANY_ACCESS)
+#define IOCTL_BRAIN_KBD_GET_HINGE_STATE CTL_CODE(FILE_DEVICE_KEYBOARD, 3201, METHOD_BUFFERED, FILE_ANY_ACCESS)
 
 typedef struct _BRAIN_KBD_STATS {
     DWORD ready;
@@ -52,16 +56,32 @@ typedef struct _BRAIN_KBD_STATS {
     BYTE  lastRawByte;
     BYTE  lastVk;
     BYTE  symbolHeld;
-    BYTE  reserved;
+    BYTE  hingeFlags; /* bit0=lidClosed, bit1=tabletMode, bit2=usbVbusOn */
 } BRAIN_KBD_STATS;
+
+typedef struct _BRAIN_HINGE_STATE {
+    DWORD lidClosed;
+    DWORD tabletMode;
+    DWORD usbVbusOn;
+    DWORD hingeControlEnable;
+    DWORD switchEvents;
+    DWORD blockedEvents;
+    BYTE  lastSwitchRaw;
+    BYTE  closingDir;
+    BYTE  reserved[2];
+} BRAIN_HINGE_STATE;
 
 typedef struct _BRAIN_KBD_CTX {
     HANDLE          hI2c;
     HANDLE          hIrqEvent;
+    HANDLE          hLidClosedEvent;
+    HANDLE          hLidWakeEvent;
     HANDLE          hWorkerThread;
     volatile BOOL   stopRequested;
     DWORD           sysIntr;
     volatile BOOL   irqInitialized;
+    BOOL            hingeControlEnable;
+    BOOL            lidAppliedClosed;
     BRAIN_KBD_STATE proto;
     BRAIN_KBD_STATS stats;
     CRITICAL_SECTION cs;
@@ -164,12 +184,131 @@ static VOID InjectActions(BRAIN_KBD_CTX *ctx, const BRAIN_KBD_ACTION *acts, UINT
     }
 }
 
+static VOID SetBacklightPower(CEDEVICE_POWER_STATE dx)
+{
+    HANDLE hBkl;
+    CEDEVICE_POWER_STATE state = dx;
+    DWORD cbRet = 0;
+
+    hBkl = CreateFileW(PWSH1_BKL_DEV_NAME,
+                       GENERIC_READ | GENERIC_WRITE,
+                       FILE_SHARE_READ | FILE_SHARE_WRITE,
+                       NULL, OPEN_EXISTING, 0, NULL);
+    if (hBkl == INVALID_HANDLE_VALUE)
+    {
+        RETAILMSG(1, (L"[KBD] WARN: Failed to open %s for D%u (err=%lu)\r\n",
+                      PWSH1_BKL_DEV_NAME, (unsigned int)dx, GetLastError()));
+        return;
+    }
+
+    if (!DeviceIoControl(hBkl, IOCTL_POWER_SET,
+                         NULL, 0,
+                         &state, sizeof(state),
+                         &cbRet, NULL))
+    {
+        RETAILMSG(1, (L"[KBD] WARN: %s IOCTL_POWER_SET(D%u) failed (err=%lu)\r\n",
+                      PWSH1_BKL_DEV_NAME, (unsigned int)dx, GetLastError()));
+    }
+    CloseHandle(hBkl);
+}
+
+static VOID ApplyLidPowerState(BRAIN_KBD_CTX *ctx, BOOL closed)
+{
+    if (ctx == NULL || !ctx->hingeControlEnable)
+    {
+        return;
+    }
+    if (closed == ctx->lidAppliedClosed)
+    {
+        return;
+    }
+
+    ctx->lidAppliedClosed = closed;
+    if (closed)
+    {
+        if (ctx->hLidClosedEvent != NULL)
+        {
+            SetEvent(ctx->hLidClosedEvent);
+        }
+        SetBacklightPower(D4);
+        RETAILMSG(1, (L"[KBD] Hinge: LID CLOSED (backlight OFF, LCD paused, input locked)\r\n"));
+    }
+    else
+    {
+        if (ctx->hLidClosedEvent != NULL)
+        {
+            ResetEvent(ctx->hLidClosedEvent);
+        }
+        if (ctx->hLidWakeEvent != NULL)
+        {
+            SetEvent(ctx->hLidWakeEvent);
+        }
+        SetBacklightPower(D0);
+        RETAILMSG(1, (L"[KBD] Hinge: LID OPEN (backlight ON, LCD & input resumed)\r\n"));
+    }
+}
+
+static VOID LoadHingeConfig(BRAIN_KBD_CTX *ctx)
+{
+    HKEY hKey = NULL;
+    DWORD val = 1U;
+    DWORD cb = sizeof(DWORD);
+    DWORD type = 0;
+
+    ctx->hingeControlEnable = TRUE;
+    if (RegOpenKeyExW(HKEY_LOCAL_MACHINE, PWSH1_KBD_REG_PATH, 0, 0, &hKey) == ERROR_SUCCESS)
+    {
+        if (RegQueryValueExW(hKey, L"HingeControlEnable", NULL, &type, (LPBYTE)&val, &cb) == ERROR_SUCCESS &&
+            type == REG_DWORD)
+        {
+            ctx->hingeControlEnable = (val != 0U) ? TRUE : FALSE;
+        }
+        RegCloseKey(hKey);
+    }
+}
+
+static VOID ProcessDecodedEvent(BRAIN_KBD_CTX *ctx, BYTE rawByte)
+{
+    BRAIN_KBD_ACTION acts[BRAIN_KBD_MAX_KEYCODE];
+    unsigned char prevLid;
+    unsigned char prevTablet;
+    UINT32 emitted;
+
+    EnterCriticalSection(&ctx->cs);
+    ctx->stats.lastRawByte = rawByte;
+    prevLid    = ctx->proto.lidClosed;
+    prevTablet = ctx->proto.tabletMode;
+    emitted    = BrainKbdDecodeEvent(&ctx->proto, rawByte, acts, BRAIN_KBD_MAX_KEYCODE);
+    ctx->stats.switchEvents = ctx->proto.switchEvents;
+    ctx->stats.symbolHeld   = ctx->proto.symbolHeld;
+    ctx->stats.hingeFlags   = (BYTE)((ctx->proto.lidClosed  ? 0x01U : 0x00U) |
+                                     (ctx->proto.tabletMode ? 0x02U : 0x00U) |
+                                     (ctx->proto.usbVbusOn  ? 0x04U : 0x00U));
+    LeaveCriticalSection(&ctx->cs);
+
+    if (emitted > 0U)
+    {
+        InjectActions(ctx, acts, emitted);
+    }
+
+    if (ctx->proto.tabletMode != prevTablet)
+    {
+        RETAILMSG(1, (L"[KBD] Hinge: TABLET MODE %s (physical keyboard %s)\r\n",
+                      ctx->proto.tabletMode ? L"ON" : L"OFF",
+                      ctx->proto.tabletMode ? L"locked" : L"resumed"));
+    }
+
+    if (ctx->proto.lidClosed != prevLid)
+    {
+        ApplyLidPowerState(ctx, ctx->proto.lidClosed ? TRUE : FALSE);
+    }
+}
+
 static BOOL DrainOnePacket(BRAIN_KBD_CTX *ctx)
 {
     BYTE w1[2];
     BYTE w2[2];
-    BRAIN_KBD_ACTION acts[2];
-    UINT32 n, count, emitted;
+    UINT32 n, count;
     int needSecond = 0;
 
     w1[0] = 0;
@@ -189,12 +328,7 @@ static BOOL DrainOnePacket(BRAIN_KBD_CTX *ctx)
         return FALSE;
     }
 
-    EnterCriticalSection(&ctx->cs);
-    ctx->stats.lastRawByte = w1[1];
-    LeaveCriticalSection(&ctx->cs);
-
-    emitted = BrainKbdDecodeEvent(&ctx->proto, w1[1], acts, 2);
-    InjectActions(ctx, acts, emitted);
+    ProcessDecodedEvent(ctx, w1[1]);
 
     if (needSecond)
     {
@@ -206,12 +340,7 @@ static BOOL DrainOnePacket(BRAIN_KBD_CTX *ctx)
             {
                 if (w2[count] != 0x00U)
                 {
-                    EnterCriticalSection(&ctx->cs);
-                    ctx->stats.lastRawByte = w2[count];
-                    LeaveCriticalSection(&ctx->cs);
-
-                    emitted = BrainKbdDecodeEvent(&ctx->proto, w2[count], acts, 2);
-                    InjectActions(ctx, acts, emitted);
+                    ProcessDecodedEvent(ctx, w2[count]);
                 }
             }
         }
@@ -222,11 +351,6 @@ static BOOL DrainOnePacket(BRAIN_KBD_CTX *ctx)
             LeaveCriticalSection(&ctx->cs);
         }
     }
-
-    EnterCriticalSection(&ctx->cs);
-    ctx->stats.switchEvents = ctx->proto.switchEvents;
-    ctx->stats.symbolHeld   = ctx->proto.symbolHeld;
-    LeaveCriticalSection(&ctx->cs);
 
     return TRUE;
 }
@@ -468,8 +592,16 @@ DWORD BKB_Init(LPCTSTR pContext, LPCVOID lpvBusContext)
     ctx->hI2c    = INVALID_HANDLE_VALUE;
     ctx->sysIntr = (DWORD)SYSINTR_UNDEFINED;
     BrainKbdStateInit(&ctx->proto);
+    LoadHingeConfig(ctx);
+    ctx->proto.keyLockDisabled = ctx->hingeControlEnable ? 0U : 1U;
 
-    ctx->hIrqEvent = CreateEvent(NULL, FALSE, FALSE, NULL);
+    ctx->hIrqEvent       = CreateEvent(NULL, FALSE, FALSE, NULL);
+    ctx->hLidClosedEvent = CreateEventW(NULL, TRUE, FALSE, BRAIN_LID_CLOSED_EVENT_NAME);
+    ctx->hLidWakeEvent   = CreateEventW(NULL, FALSE, FALSE, BRAIN_LID_WAKE_EVENT_NAME);
+    if (ctx->hLidClosedEvent != NULL)
+    {
+        ResetEvent(ctx->hLidClosedEvent);
+    }
     if (ctx->hIrqEvent == NULL)
     {
         goto fail;
@@ -484,6 +616,8 @@ DWORD BKB_Init(LPCTSTR pContext, LPCVOID lpvBusContext)
     return (DWORD)ctx;
 
 fail:
+    if (ctx->hLidClosedEvent != NULL) CloseHandle(ctx->hLidClosedEvent);
+    if (ctx->hLidWakeEvent != NULL) CloseHandle(ctx->hLidWakeEvent);
     if (ctx->hIrqEvent != NULL) CloseHandle(ctx->hIrqEvent);
     DeleteCriticalSection(&ctx->cs);
     LocalFree(ctx);
@@ -530,12 +664,23 @@ BOOL BKB_Deinit(DWORD hDeviceContext)
     if (!workerStopped)
     {
         RETAILMSG(1, (L"[KBD] WARN: KbdWorkerThread did not exit in time; skipping context free\r\n"));
+        if (ctx->lidAppliedClosed)
+        {
+            ApplyLidPowerState(ctx, FALSE);
+        }
         return FALSE;
+    }
+    /* Never leave LCD/backlight/touch locked if keyboard driver unloads while closed */
+    if (ctx->lidAppliedClosed)
+    {
+        ApplyLidPowerState(ctx, FALSE);
     }
     if (ctx->hI2c != INVALID_HANDLE_VALUE)
     {
         CloseHandle(ctx->hI2c);
     }
+    if (ctx->hLidClosedEvent != NULL) CloseHandle(ctx->hLidClosedEvent);
+    if (ctx->hLidWakeEvent != NULL) CloseHandle(ctx->hLidWakeEvent);
     if (ctx->hIrqEvent != NULL) CloseHandle(ctx->hIrqEvent);
     DeleteCriticalSection(&ctx->cs);
     LocalFree(ctx);
@@ -610,6 +755,33 @@ BOOL BKB_IOControl(DWORD hOpenContext, DWORD dwCode,
         if (pdwActualOut != NULL)
         {
             *pdwActualOut = sizeof(BRAIN_KBD_STATS);
+        }
+        return TRUE;
+    }
+
+    if (dwCode == IOCTL_BRAIN_KBD_GET_HINGE_STATE)
+    {
+        BRAIN_HINGE_STATE hs;
+        if (pBufOut == NULL || dwLenOut < sizeof(BRAIN_HINGE_STATE))
+        {
+            SetLastError(ERROR_INSUFFICIENT_BUFFER);
+            return FALSE;
+        }
+        memset(&hs, 0, sizeof(hs));
+        EnterCriticalSection(&ctx->cs);
+        hs.lidClosed          = ctx->proto.lidClosed;
+        hs.tabletMode         = ctx->proto.tabletMode;
+        hs.usbVbusOn          = ctx->proto.usbVbusOn;
+        hs.hingeControlEnable = ctx->hingeControlEnable ? 1U : 0U;
+        hs.switchEvents       = ctx->proto.switchEvents;
+        hs.blockedEvents      = ctx->proto.blockedEvents;
+        hs.lastSwitchRaw      = ctx->proto.lastSwitchRaw;
+        hs.closingDir         = ctx->proto.closingDir;
+        LeaveCriticalSection(&ctx->cs);
+        memcpy(pBufOut, &hs, sizeof(hs));
+        if (pdwActualOut != NULL)
+        {
+            *pdwActualOut = sizeof(BRAIN_HINGE_STATE);
         }
         return TRUE;
     }

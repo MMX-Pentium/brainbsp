@@ -1,10 +1,12 @@
 /*
  * MIT License - SHARP Brain CE 6.0 BSP (BRAINMX28)
  *
- * Clean-room PW-SH1 I2C keyboard protocol decoder.
+ * Clean-room PW-SH1 I2C keyboard, hinge/lid, and tablet-mode protocol decoder.
  * Maps PW-SH1 physical scan indices (0x01..0x31) to Win32 VK codes across
- * Normal and Symbol (0x19) layers, isolates bit7=1 switch events, and tracks
- * the active VK per physical key so layer changes never leave stuck keys.
+ * Normal and Symbol (0x19) layers, tracks hinge lid-closed and 360-degree
+ * tablet-mode state from bit7=1 switch events, suppresses accidental physical
+ * key presses while closed or in tablet mode, and tracks the active VK per
+ * physical key so layer/hinge transitions never leave stuck keys.
  */
 
 #include <string.h>
@@ -17,7 +19,7 @@ typedef struct _KEY_PAIR {
 
 static const KEY_PAIR s_pwsh1Keymap[BRAIN_KBD_MAX_KEYCODE] = {
     /* 0x00 */ { BK_VK_NONE,      BK_VK_NONE       },
-    /* 0x01 */ { BK_VK_NONE,      BK_VK_NONE       }, /* Power (handled separately) */
+    /* 0x01 */ { BK_VK_NONE,      BK_VK_NONE       }, /* Power (failsafe lid wake) */
     /* 0x02 */ { 'Q',             '1'              },
     /* 0x03 */ { 'A',             BK_VK_NONE       },
     /* 0x04 */ { 'Z',             BK_VK_NONE       },
@@ -96,6 +98,38 @@ void BrainKbdStateInit(BRAIN_KBD_STATE *st)
     }
 }
 
+unsigned int BrainKbdReleaseAllKeys(BRAIN_KBD_STATE *st,
+                                    BRAIN_KBD_ACTION *outActions,
+                                    unsigned int maxActions)
+{
+    unsigned int i;
+    unsigned int emitted = 0U;
+
+    if (st == NULL)
+    {
+        return 0U;
+    }
+
+    st->symbolHeld = 0U;
+    for (i = 0U; i < BRAIN_KBD_MAX_KEYCODE; i++)
+    {
+        unsigned char vk = st->activeVk[i];
+        if (vk != BK_VK_NONE)
+        {
+            st->activeVk[i] = BK_VK_NONE;
+            if (outActions != NULL && emitted < maxActions)
+            {
+                outActions[emitted].vk         = vk;
+                outActions[emitted].isDown     = 0U;
+                outActions[emitted].isExtended = IsExtendedVk(vk);
+                outActions[emitted].reserved   = 0U;
+                emitted++;
+            }
+        }
+    }
+    return emitted;
+}
+
 unsigned int BrainKbdParseHeader(unsigned char byte0Count,
                                  unsigned char byte1First,
                                  int *needSecondRead)
@@ -123,6 +157,81 @@ unsigned int BrainKbdParseHeader(unsigned char byte0Count,
     return n;
 }
 
+static unsigned int HandleSwitchEvent(BRAIN_KBD_STATE *st,
+                                      unsigned char rawEvent,
+                                      BRAIN_KBD_ACTION *outActions,
+                                      unsigned int maxActions)
+{
+    /* PW-SH1 MCU switch codes occupy bits [5:1] (bit 6 is masked per HW protocol). */
+    unsigned char swCode = (unsigned char)((rawEvent >> 1) & 0x1FU);
+    unsigned char swOn   = ((rawEvent & 0x01U) == 0U) ? 1U : 0U;
+    unsigned char wasLocked = (st->lidClosed || st->tabletMode) ? 1U : 0U;
+    unsigned char nowLocked;
+
+    st->lastSwitchRaw = rawEvent;
+    st->switchEvents++;
+
+    switch (swCode)
+    {
+    case BRAIN_SW_TO_TABLET:
+        /* Real PW-SH1 hardware emits 0x8E -> 0x86 (ON) -> 0x8C while closing the lid,
+         * and 0x8D -> 0x8F -> 0x87 (OFF) while opening. ONLY the OFF edge (0x87, !swOn)
+         * clears closingDir/latched states; 0x86 (ON) MUST preserve closingDir=1. */
+        if (!swOn)
+        {
+            st->closingDir = 0U;
+            st->lidClosed  = 0U;
+            st->tabletMode = 0U;
+        }
+        break;
+
+    case BRAIN_SW_TO_CLOSED:
+        /* Only mark closing direction on ON edge; do NOT clear lidClosed on OFF
+         * because mechanical travel can de-assert the approach sensor while shut. */
+        if (swOn)
+        {
+            st->closingDir = 1U;
+            st->tabletMode = 0U;
+        }
+        break;
+
+    case BRAIN_SW_FULLY_TRANSFORMED:
+        if (swOn)
+        {
+            if (st->closingDir)
+            {
+                st->lidClosed  = 1U;
+                st->tabletMode = 0U;
+            }
+            else
+            {
+                st->tabletMode = 1U;
+                st->lidClosed  = 0U;
+            }
+        }
+        else
+        {
+            st->lidClosed  = 0U;
+            st->tabletMode = 0U;
+        }
+        break;
+
+    case BRAIN_SW_USB_VBUS:
+        st->usbVbusOn = swOn;
+        break;
+
+    default:
+        break;
+    }
+
+    nowLocked = (st->lidClosed || st->tabletMode) ? 1U : 0U;
+    if (!st->keyLockDisabled && !wasLocked && nowLocked)
+    {
+        return BrainKbdReleaseAllKeys(st, outActions, maxActions);
+    }
+    return 0U;
+}
+
 unsigned int BrainKbdDecodeEvent(BRAIN_KBD_STATE *st,
                                  unsigned char rawEvent,
                                  BRAIN_KBD_ACTION *outActions,
@@ -148,13 +257,45 @@ unsigned int BrainKbdDecodeEvent(BRAIN_KBD_STATE *st,
     /* Bit 7 == 1 indicates lid / tablet-mode / USB VBUS switch notification */
     if ((rawEvent & 0x80U) != 0U)
     {
-        st->lastSwitchRaw = rawEvent;
-        st->switchEvents++;
-        return 0U;
+        return HandleSwitchEvent(st, rawEvent, outActions, maxActions);
     }
 
     keyId  = (unsigned char)(rawEvent & 0x3FU);
     isDown = ((rawEvent & 0x40U) == 0U) ? 1U : 0U;
+
+    /* Failsafe: Power key press clears latched lidClosed/tabletMode if an open edge was missed */
+    if (keyId == BRAIN_KBD_POWER_KEY && isDown && (st->lidClosed || st->tabletMode))
+    {
+        st->lidClosed  = 0U;
+        st->tabletMode = 0U;
+        st->ignoredEvents++;
+        return 0U;
+    }
+
+    /* Suppress physical keyboard presses while lid is closed or in 360-deg tablet mode */
+    if (!st->keyLockDisabled && (st->lidClosed || st->tabletMode))
+    {
+        if (!isDown && keyId < BRAIN_KBD_MAX_KEYCODE && st->activeVk[keyId] != BK_VK_NONE)
+        {
+            /* Allow clean release if any key somehow remained active */
+            targetVk = st->activeVk[keyId];
+            st->activeVk[keyId] = BK_VK_NONE;
+            if (outActions != NULL && maxActions > 0U)
+            {
+                outActions[0].vk         = targetVk;
+                outActions[0].isDown     = 0U;
+                outActions[0].isExtended = IsExtendedVk(targetVk);
+                outActions[0].reserved   = 0U;
+                return 1U;
+            }
+        }
+        if (keyId == BRAIN_KBD_SYMBOL_KEY)
+        {
+            st->symbolHeld = 0U;
+        }
+        st->blockedEvents++;
+        return 0U;
+    }
 
     /* Symbol key (0x19) switches active layer without emitting a Win32 key */
     if (keyId == BRAIN_KBD_SYMBOL_KEY)

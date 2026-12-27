@@ -1,15 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
 <CatalogFile xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xsd="http://www.w3.org/2001/XMLSchema" RequiredVersion="6.00" xsi:schemaLocation="urn:Microsoft.PlatformBuilder/Catalog PbcXml600.xsd" xmlns="urn:Microsoft.PlatformBuilder/Catalog">
   <FileInformation Id="FileInformation:BrainBSP:BRAINMX28">
-    <Title>SHARP Brain iMX28 Clean-Room BSP</Title>
+    <Title>SHARP Brain iMX28 BSP</Title>
     <Description>MIT-licensed Windows Embedded CE 6.0 BSP for SHARP Brain PW-Sx1 (PW-SH1 reference)</Description>
     <Vendor>BrainBSP Contributors</Vendor>
     <OSVersion>6.00</OSVersion>
-    <FileVersion>0.3</FileVersion>
+    <FileVersion>0.4</FileVersion>
   </FileInformation>
   <Bsp Id="Bsp:BrainBSP:BRAINMX28:ARMV4I">
     <Title>SHARP Brain PW-SH1 iMX28: ARMV4I</Title>
-    <Description>Clean-room CE 6.0 BSP for SHARP Brain PW-SH1 (i.MX28 ARM926EJ-S)</Description>
+    <Description>Independent CE 6.0 BSP for SHARP Brain PW-SH1 (i.MX28 ARM926EJ-S)</Description>
     <PlatformDirectory>BRAINMX28</PlatformDirectory>
     <CpuId>Cpu:ARMV4I</CpuId>
     <BspItemId>Item:BrainBSP:EarlyLcdConsole:BRAINMX28</BspItemId>
@@ -61,7 +61,7 @@
   </Item>
   <Item Id="Item:BrainBSP:Display8080:BRAINMX28">
     <Title>PW-SH1 8080 MPU GPE Display Driver (800x480 RGB565)</Title>
-    <Description>Clean-room MIT GPE display driver for i.MX28 LCDIF 16-bit 8080 System/MPU mode</Description>
+    <Description>MIT-licensed GPE display driver for i.MX28 LCDIF 16-bit 8080 System/MPU mode</Description>
     <Type>BspSpecific</Type>
     <Variable>BSP_BRAIN_DISPLAY_8080</Variable>
     <SupportedCpuId>Cpu:ARMV4I</SupportedCpuId>
@@ -88,7 +88,7 @@
   </Item>
   <Item Id="Item:BrainBSP:BrainKbdI2C:BRAINMX28">
     <Title>PW-SH1 I2C1 Keyboard Driver (BKB1:)</Title>
-    <Description>Clean-room MIT keyboard stream driver for SHARP Brain PW-SH1 I2C MCU (0x28, GPIO4_2 IRQ)</Description>
+    <Description>MIT-licensed keyboard and hinge-sensor stream driver for SHARP Brain PW-SH1 I2C MCU (0x28, GPIO4_2 IRQ)</Description>
     <Type>BspSpecific</Type>
     <Variable>BSP_BRAIN_KBD_I2C</Variable>
     <SupportedCpuId>Cpu:ARMV4I</SupportedCpuId>
@@ -106,7 +106,7 @@
   </Item>
   <Item Id="Item:BrainBSP:Touch4Wire:BRAINMX28">
     <Title>PW-SH1 4-Wire Resistive Touch &amp; Bezel Soft-Buttons Driver</Title>
-    <Description>Clean-room MIT single-IRQ i.MX28 LRADC 4-wire touchscreen driver (800x480 + 7 right-bezel soft-keys)</Description>
+    <Description>MIT-licensed single-IRQ i.MX28 LRADC 4-wire touchscreen driver (800x480 + 7 right-bezel soft-keys)</Description>
     <Type>BspSpecific</Type>
     <Variable>BSP_BRAIN_TOUCH_4WIRE</Variable>
     <SupportedCpuId>Cpu:ARMV4I</SupportedCpuId>
@@ -133,7 +133,7 @@
   </Item>
   <Item Id="Item:BrainBSP:InternalEmmc:BRAINMX28">
     <Title>PW-SH1 Internal eMMC Block Driver (SSP0 / DSK9: / MountSystem)</Title>
-    <Description>Clean-room MIT SSP0 block driver (emmc_brain.dll, DSK9:) with MountSystem=1, Sector 0 write protection, and AutoFormat=0</Description>
+    <Description>MIT-licensed SSP0 block driver (emmc_brain.dll, DSK9:) with MountSystem=1, Sector 0 write protection, and AutoFormat=0</Description>
     <Type>BspSpecific</Type>
     <Variable>BSP_BRAIN_INTERNAL_EMMC</Variable>
     <SupportedCpuId>Cpu:ARMV4I</SupportedCpuId>
@@ -160,7 +160,7 @@
   </Item>
   <Item Id="Item:BrainBSP:BrainBattery:BRAINMX28">
     <Title>PW-SH1 Read-Only PMU Battery and AC/5V Monitor (BAT1:)</Title>
-    <Description>Clean-room read-only battery voltage and 5V/charging monitor using i.MX28 HW_POWER_BATTMONITOR and HW_POWER_STS (zero PMU/LRADC writes)</Description>
+    <Description>Read-only battery voltage and 5V/charging monitor using i.MX28 HW_POWER_BATTMONITOR and HW_POWER_STS (zero PMU/LRADC writes)</Description>
     <Type>BspSpecific</Type>
     <Variable>BSP_BRAIN_BATTERY</Variable>
     <SupportedCpuId>Cpu:ARMV4I</SupportedCpuId>
@@ -169,7 +169,7 @@
   </Item>
   <Item Id="Item:BrainBSP:BrainBacklight:BRAINMX28">
     <Title>PW-SH1 PWM_0 Backlight Driver and Control Panel Applet (BKL1:)</Title>
-    <Description>Clean-room PW-SH1 PWM_0 (AUART1_RX) + GPIO3_5 backlight driver with Control Panel brightness applet (AdvBacklight.dll)</Description>
+    <Description>PW-SH1 PWM_0 (AUART1_RX) + GPIO3_5 backlight driver with Control Panel brightness applet (AdvBacklight.dll)</Description>
     <Type>BspSpecific</Type>
     <Variable>BSP_BRAIN_BACKLIGHT</Variable>
     <SupportedCpuId>Cpu:ARMV4I</SupportedCpuId>
@@ -178,7 +178,7 @@
   </Item>
   <Item Id="Item:BrainBSP:Usb0Function:BRAINMX28">
     <Title>PW-SH1 USB0 Function (Device) Driver (usbfn.dll)</Title>
-    <Description>Clean-room PW-SH1 USB0 Function board glue (RNDIS Ethernet / USB Serial over micro-USB; zero PMU or EVK GPIO writes)</Description>
+    <Description>PW-SH1 USB0 Function board glue (RNDIS Ethernet / USB Serial over micro-USB; zero PMU or EVK GPIO writes)</Description>
     <Type>BspSpecific</Type>
     <Variable>BSP_USB_HSOTG_CLIENT</Variable>
     <SupportedCpuId>Cpu:ARMV4I</SupportedCpuId>
@@ -187,7 +187,7 @@
   </Item>
   <Item Id="Item:BrainBSP:Usb0Host:BRAINMX28">
     <Title>PW-SH1 USB0 Pure Host (EHCI) Driver (hcd_hsotg.dll)</Title>
-    <Description>Clean-room PW-SH1 USB0 Host board glue (HID/Storage/USB Audio via externally powered OTG hub; mutually exclusive with UFN)</Description>
+    <Description>PW-SH1 USB0 Host board glue (HID/Storage/USB Audio via externally powered OTG hub; mutually exclusive with UFN)</Description>
     <Type>BspSpecific</Type>
     <Variable>BSP_USB_HSOTG_HOST</Variable>
     <SupportedCpuId>Cpu:ARMV4I</SupportedCpuId>
@@ -195,8 +195,8 @@
     <Location>Device Drivers\USB Host\USB Host Controllers</Location>
   </Item>
   <Item Id="Item:BrainBSP:UsbAudioUac1:BRAINMX28">
-    <Title>Clean-Room USB Audio Class 1.0 (UAC1) Playback Driver</Title>
-    <Description>MIT clean-room UAC1 isochronous playback driver (usbaudio_brain.dll -> WAV1:) for USB DACs and headsets in USB Host mode</Description>
+    <Title>USB Audio Class 1.0 (UAC1) Playback Driver</Title>
+    <Description>MIT-licensed UAC1 isochronous playback driver (usbaudio_brain.dll -> WAV1:) for USB DACs and headsets in USB Host mode</Description>
     <Type>BspSpecific</Type>
     <Variable>BSP_BRAIN_USBAUDIO</Variable>
     <SupportedCpuId>Cpu:ARMV4I</SupportedCpuId>

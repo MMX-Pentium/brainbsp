@@ -31,10 +31,12 @@
 #pragma warning(pop)
 
 #include "bsp.h"
+#include "pwsh1_board.h"
 
 #define PWSH1_TOUCH_SCREEN_W        800
 #define PWSH1_TOUCH_SCREEN_H        480
 #define PWSH1_TOUCH_POLL_MS         15U
+#define PWSH1_TOUCH_LID_POLL_MS     250U
 #define PWSH1_TOUCH_SETTLE_MS       3U
 #define PWSH1_TOUCH_POST_SETTLE_MS  1U
 #define PWSH1_TOUCH_MEDIAN_SAMPLES  7U
@@ -134,6 +136,13 @@ static BOOL   s_debounced        = FALSE;
 static volatile BOOL   s_poweredOff = FALSE;
 static volatile UINT32 s_powerGen   = 0U;
 static INT    s_sampleRateHigh   = 1;
+static HANDLE s_hLidClosedEvent  = NULL;
+
+static BOOL IsLidClosed(VOID)
+{
+    return (s_hLidClosedEvent != NULL &&
+            WaitForSingleObject(s_hLidClosedEvent, 0) == WAIT_OBJECT_0) ? TRUE : FALSE;
+}
 
 /* Bezel soft-button state & registry-tunable bounds */
 static BOOL   s_softKeyEnable    = TRUE;
@@ -489,6 +498,10 @@ BOOL DdsiTouchPanelEnable(void)
     {
         ResetEvent(s_hSkStop);
     }
+    if (s_hLidClosedEvent == NULL)
+    {
+        s_hLidClosedEvent = CreateEventW(NULL, TRUE, FALSE, BRAIN_LID_CLOSED_EVENT_NAME);
+    }
     if (s_hSkThread == NULL && s_hSkEvent != NULL && s_hSkStop != NULL)
     {
         s_hSkThread = CreateThread(NULL, 0, SoftKeyWorkerProc, NULL, 0, NULL);
@@ -595,6 +608,12 @@ void DdsiTouchPanelDisable(void)
         RETAILMSG(1, (L"[TOUCH] WARN: SoftKeyWorker did not exit in time; skipping handle teardown\r\n"));
     }
 
+    if (s_hLidClosedEvent != NULL)
+    {
+        CloseHandle(s_hLidClosedEvent);
+        s_hLidClosedEvent = NULL;
+    }
+
     if (s_pLradc != NULL)
     {
         LradcWr(REG_LRADC_CTRL1_CLR, CTRL1_TOUCH_DETECT_IRQ_EN | CTRL1_TOUCH_DETECT_IRQ);
@@ -633,13 +652,16 @@ void DdsiTouchPanelGetPoint(P_TOUCH_PANEL_SAMPLE_FLAGS pTipStateFlags,
     UINT32 rawX, rawY, genBefore;
     BOOL xValid = FALSE, yValid = FALSE;
     BOOL stillDown;
+    BOOL lidClosed;
 
     if (pTipStateFlags == NULL || pUncalX == NULL || pUncalY == NULL)
     {
         return;
     }
 
-    if (s_pLradc == NULL || s_poweredOff)
+    lidClosed = IsLidClosed();
+
+    if (s_pLradc == NULL || s_poweredOff || lidClosed)
     {
         ReleaseActiveSoftKey();
         if (s_penDown)
@@ -653,10 +675,22 @@ void DdsiTouchPanelGetPoint(P_TOUCH_PANEL_SAMPLE_FLAGS pTipStateFlags,
             s_debounced = FALSE;
             *pTipStateFlags = TouchSampleIgnore;
         }
-        gdwTouchIstTimeout = INFINITE;
-        if (gIntrTouch != (DWORD)SYSINTR_UNDEFINED)
+
+        if (s_pLradc != NULL && !s_poweredOff && lidClosed)
         {
-            InterruptDone(gIntrTouch);
+            /* Mask LRADC IRQ and poll slowly via tchmdd timeout (releasing csMutex) so
+             * a closed lid pressing the glass causes zero IRQ storm and zero Sleep-in-lock. */
+            LradcWr(REG_LRADC_CTRL1_CLR, CTRL1_TOUCH_DETECT_IRQ_EN | CTRL1_TOUCH_DETECT_IRQ);
+            LradcWr(REG_LRADC_CTRL0_CLR, CTRL0_TOUCH_DETECT_ENABLE | CTRL0_ALL_PLATES);
+            gdwTouchIstTimeout = PWSH1_TOUCH_LID_POLL_MS;
+        }
+        else
+        {
+            gdwTouchIstTimeout = INFINITE;
+            if (gIntrTouch != (DWORD)SYSINTR_UNDEFINED)
+            {
+                InterruptDone(gIntrTouch);
+            }
         }
         return;
     }
@@ -699,7 +733,7 @@ void DdsiTouchPanelGetPoint(P_TOUCH_PANEL_SAMPLE_FLAGS pTipStateFlags,
     /* Sample X coordinate: drive X-plate (X+ -> VDD, X- -> GND), settle, median-7 on Y+ (CH3) */
     LradcWr(REG_LRADC_CTRL0_SET, CTRL0_X_DRIVE);
     Sleep(PWSH1_TOUCH_SETTLE_MS);
-    if (s_poweredOff || s_powerGen != genBefore)
+    if (s_poweredOff || s_powerGen != genBefore || IsLidClosed())
     {
         goto power_aborted;
     }
@@ -709,7 +743,7 @@ void DdsiTouchPanelGetPoint(P_TOUCH_PANEL_SAMPLE_FLAGS pTipStateFlags,
     /* Sample Y coordinate: drive Y-plate (Y+ -> VDD, Y- -> GND), settle, median-7 on X+ (CH2) */
     LradcWr(REG_LRADC_CTRL0_SET, CTRL0_Y_DRIVE);
     Sleep(PWSH1_TOUCH_SETTLE_MS);
-    if (s_poweredOff || s_powerGen != genBefore)
+    if (s_poweredOff || s_powerGen != genBefore || IsLidClosed())
     {
         goto power_aborted;
     }
@@ -719,7 +753,7 @@ void DdsiTouchPanelGetPoint(P_TOUCH_PANEL_SAMPLE_FLAGS pTipStateFlags,
     /* Re-verify pen is still firmly contacting the panel after sampling */
     LradcWr(REG_LRADC_CTRL0_SET, CTRL0_TOUCH_DETECT_ENABLE);
     Sleep(PWSH1_TOUCH_POST_SETTLE_MS);
-    if (s_poweredOff || s_powerGen != genBefore)
+    if (s_poweredOff || s_powerGen != genBefore || IsLidClosed())
     {
         goto power_aborted;
     }
@@ -814,12 +848,21 @@ power_aborted:
         s_debounced = FALSE;
         *pTipStateFlags = TouchSampleIgnore;
     }
-    gdwTouchIstTimeout = INFINITE;
-    if (!s_poweredOff)
+    if (!s_poweredOff && IsLidClosed())
     {
-        ArmTouchDetectIrq();
+        LradcWr(REG_LRADC_CTRL1_CLR, CTRL1_TOUCH_DETECT_IRQ_EN | CTRL1_TOUCH_DETECT_IRQ);
+        LradcWr(REG_LRADC_CTRL0_CLR, CTRL0_TOUCH_DETECT_ENABLE | CTRL0_ALL_PLATES);
+        gdwTouchIstTimeout = PWSH1_TOUCH_LID_POLL_MS;
     }
-    InterruptDone(gIntrTouch);
+    else
+    {
+        gdwTouchIstTimeout = INFINITE;
+        if (!s_poweredOff)
+        {
+            ArmTouchDetectIrq();
+        }
+        InterruptDone(gIntrTouch);
+    }
 }
 
 BOOL DdsiTouchPanelGetDeviceCaps(INT iIndex, LPVOID lpOutput)

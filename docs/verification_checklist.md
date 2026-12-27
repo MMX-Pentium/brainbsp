@@ -1,15 +1,15 @@
-# Verification & Acceptance Checklist (`BRAINMX28` v0.3)
+# Verification & Acceptance Checklist (`BRAINMX28` v0.4)
 
-This checklist defines the automated host checks and real-hardware verification criteria for `v0.3` on **SHARP Brain PW-SH1**.
+This checklist defines the automated host checks and real-hardware verification criteria for `v0.4` on **SHARP Brain PW-SH1**.
 
 ---
 
 ## 1. Automated Host & Build Gates
 
-| Check | Command | Pass Criterion | v0.1 Status |
+| Check | Command | Pass Criterion | v0.4 Status |
 |---|---|---|---|
-| BIN validator self-test | `python tools\check_nkbin.py --self-test` | Valid fixture PASS + overlapping/corrupt fixtures rejected | PASS |
-| Keyboard protocol unit test | `python tools\test_kbd_proto.py` | 8/8 cases PASS (press/release, multi-key, `Symbol` layer, switch filtering, invalid count) | PASS |
+| BIN validator self-test | `python tools\check_nkbin.py --self-test` | Valid fixture PASS + overlapping/corrupt fixtures rejected | PASS (7/7) |
+| Keyboard & hinge unit test | `python tools\test_kbd_proto.py` | 14/14 cases PASS (press/release, multi-key, `Symbol` layer, lid close/open, 360° tablet lock, power failsafe, `HingeControlEnable=0`) | PASS (14/14) |
 | Clean BSP deploy & safety scan | `python tools\deploy_bsp.py --clean` | 34 EVK allowlist + MIT overlay synced; all forbidden file/token checks PASS | Verified in M7 |
 | Clean `BrainBringup` Retail build | `python tools\build_bsp.py --design BrainBringup --config Retail` | `blddemo clean -q` exits 0; `check_nkbin.py` PASS for `sd/` & `sd_a0/` | Verified in M7 |
 | Clean `BrainDesktop` Retail build | `python tools\build_bsp.py --design BrainDesktop --config Retail` | `blddemo clean -q` exits 0; `check_nkbin.py` PASS for `sd/` & `sd_a0/`; `sdhc.dll` exports `SHC_Init=BrainShcInit` & `SHC_Deinit=BrainShcDeinit` | Verified in M7 |
@@ -39,6 +39,8 @@ This checklist defines the automated host checks and real-hardware verification 
 | **v0.3 (USB Mass Storage Driver)** | Switch to `Mass_Storage_Class` (`usbmsfn.dll`, no disk bound by default) | Enumerates in Device Manager as USB Mass Storage Device without touching internal eMMC or corrupting active SD Hive | **PASS** |
 | **v0.3 (Internal eMMC `DSK9:`)** | Boot `BrainDesktop` with `emmc_brain.dll` (`SSP0`, `Order=0x30`, `Index=9`); inspect via `brain_usbmode.exe` `eMMC/Storage Info` | `DSK9:` initializes 7456 MiB eMMC (4-bit, 24 MHz, sector-mode), reads MBR/BCB/OS sectors accurately, exposes `Part00..Part02` via `mspart.dll` without disturbing `DSK1:` SD Hive or auto-formatting stock SHARP partitions | **PASS** |
 | **v0.3 (USB0 Host & UAC1 Audio)** | Switch to USB Host + externally powered OTG hub + HID / USB Storage / UAC1 DAC | `hcd_hsotg.dll` + `usbaudio_brain.dll` (`WAV1:`) + 440 Hz tone test | **Pending** *(awaiting self-powered OTG hub)* |
+| **v0.4 (VS2005 GUI & Expanded Desktop)** | Open `BrainDesktop.sln` in Visual Studio 2005 PB GUI, edit Catalog items, build & boot | `PBCommon.xsd` / `PbcXml600.xsd` 0 errors; GUI build boots PW-SH1 with .NET CF 3.5, IE, CEPlayer, AYGShell, XP Skin, CAB installer | **PASS** |
+| **v0.4 (Lid & Tablet Hinge Sensor)** | Close lid -> verify screen/backlight off & input locked -> reopen; fold 360° -> verify keyboard locked while touch remains active | Backlight turns completely off on lid close (`0x8E -> 0x86 -> 0x8C`), resumes immediately on open (`0x8D -> 0x8F -> 0x87`); physical keyboard locks cleanly in 360° tablet mode | **PASS** |
 | **Safety Gate** | Power off -> remove microSD -> Power on | Stock SHARP OS boots normally with internal eMMC intact | **PASS** |
 
 ---

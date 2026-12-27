@@ -151,7 +151,13 @@ static VOID ApplyHardwareLevelLocked(BRAIN_BKL_CTX *ctx, DWORD level)
 
     if (ctx->dx == D4 || ctx->dx == D3 || level == 0U)
     {
-        /* Turn backlight off cleanly */
+        /* Drive PWM_0 strictly LOW (both ACTIVE and INACTIVE states = LOW), then disable PWM0 + GPIO3_5 */
+        period = (ctx->periodVal >= 16U) ? ctx->periodVal : PWM_PERIOD_DEFAULT;
+        periodReg = (ctx->periodCfgBits & 0xFFF00000U) |
+                    (PWM_STATE_LOW << 18) | (PWM_STATE_LOW << 16) |
+                    (period & 0xFFFFU);
+        PwmWr(ctx->pwmBase, REG_PWM_ACTIVE0, 0U);
+        PwmWr(ctx->pwmBase, REG_PWM_PERIOD0, periodReg);
         PwmWr(ctx->pwmBase, REG_PWM_CTRL_CLR, PWM_CTRL_PWM0_ENABLE);
         if (ctx->useEnableGpio)
         {

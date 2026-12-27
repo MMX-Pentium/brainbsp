@@ -41,6 +41,12 @@ extern "C" {
 #define BRAIN_BOOT_STATE_MAGIC          0x42524E31UL
 #define BRAIN_RINGLOG_MAGIC             0x424C4F47UL
 
+/* Cross-driver hinge/lid state events (signaled by kbd_brain.dll, observed by LCD & touch).
+ * BRAIN_LID_CLOSED_EVENT_NAME: manual-reset state event (multi-consumer safe).
+ * BRAIN_LID_WAKE_EVENT_NAME  : auto-reset pulse event (single-consumer: LCD refresh thread only). */
+#define BRAIN_LID_CLOSED_EVENT_NAME     L"BrainLidClosedEvent"
+#define BRAIN_LID_WAKE_EVENT_NAME       L"BrainLidWakeEvent"
+
 /* Shared OAL/User-mode early boot diagnostic snapshot (stored at PWSH1_BOOT_STATE_PA) */
 typedef struct _BRAIN_BOOT_STATE {
     UINT32 magic;               /* +0x00: BRAIN_BOOT_STATE_MAGIC */

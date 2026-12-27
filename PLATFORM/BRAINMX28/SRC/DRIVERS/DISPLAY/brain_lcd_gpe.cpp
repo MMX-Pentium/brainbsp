@@ -23,6 +23,7 @@
 #include <windows.h>
 #include <ceddk.h>
 #include <pkfuncs.h>
+#include <pwingdi.h>
 #include <winioctl.h>
 #include <winddi.h>
 #include <gpe.h>
@@ -136,6 +137,7 @@ class BrainGPE : public GPE
 private:
     GPEMode             m_modeInfo;
     CRITICAL_SECTION    m_cs;
+    CRITICAL_SECTION    m_hwCs; /* Serializes LCDIF HW access vs DrvEscape(SETPOWERMANAGEMENT); NEVER acquired in PowerHandler() */
     volatile UINT8     *m_lcdifBase;
     volatile UINT8     *m_clkBase;
     volatile UINT8     *m_digctlBase;
@@ -156,6 +158,8 @@ private:
 
     HANDLE              m_hFlushEvent;
     HANDLE              m_hStopEvent;
+    HANDLE              m_hLidClosedEvent;
+    HANDLE              m_hLidWakeEvent;
     HANDLE              m_hRefreshThread;
 
     /* Software cursor state (strictly guarded by m_cs) */
@@ -184,6 +188,7 @@ private:
 
     BOOL WaitMaskClearUs(volatile UINT8 *base, UINT32 off, UINT32 mask, UINT32 timeoutUs);
     BOOL WaitRunIdleYielding(UINT32 timeoutMs);
+    BOOL IsLidClosed(VOID) const;
     BOOL LcdifWriteByte(UINT8 payload, BOOL isData);
     BOOL InitLcdifMpu(VOID);
     BOOL EnsureHardwareOwned(VOID);
@@ -253,6 +258,8 @@ BrainGPE::BrainGPE()
       m_timeoutLogCount(0U),
       m_hFlushEvent(NULL),
       m_hStopEvent(NULL),
+      m_hLidClosedEvent(NULL),
+      m_hLidWakeEvent(NULL),
       m_hRefreshThread(NULL),
       m_cursorEnabled(FALSE),
       m_cursorDrawn(FALSE),
@@ -264,6 +271,7 @@ BrainGPE::BrainGPE()
       m_cursorH(0)
 {
     InitializeCriticalSection(&m_cs);
+    InitializeCriticalSection(&m_hwCs);
     memset(&m_cursorRect, 0, sizeof(m_cursorRect));
 
     m_modeInfo.modeId    = 0;
@@ -319,6 +327,16 @@ BrainGPE::~BrainGPE()
         CloseHandle(m_hStopEvent);
         m_hStopEvent = NULL;
     }
+    if (m_hLidClosedEvent != NULL)
+    {
+        CloseHandle(m_hLidClosedEvent);
+        m_hLidClosedEvent = NULL;
+    }
+    if (m_hLidWakeEvent != NULL)
+    {
+        CloseHandle(m_hLidWakeEvent);
+        m_hLidWakeEvent = NULL;
+    }
     if (m_pPrimarySurface != NULL)
     {
         delete m_pPrimarySurface;
@@ -354,7 +372,14 @@ BrainGPE::~BrainGPE()
         MmUnmapIoSpace((PVOID)m_apbhBase, MX28_REG_MAP_SIZE);
         m_apbhBase = NULL;
     }
+    DeleteCriticalSection(&m_hwCs);
     DeleteCriticalSection(&m_cs);
+}
+
+BOOL BrainGPE::IsLidClosed(VOID) const
+{
+    return (m_hLidClosedEvent != NULL &&
+            WaitForSingleObject(m_hLidClosedEvent, 0) == WAIT_OBJECT_0) ? TRUE : FALSE;
 }
 
 BOOL BrainGPE::WaitMaskClearUs(volatile UINT8 *base, UINT32 off, UINT32 mask, UINT32 timeoutUs)
@@ -661,8 +686,10 @@ BOOL BrainGPE::Initialize(VOID)
         return FALSE;
     }
 
-    m_hFlushEvent = CreateEvent(NULL, FALSE, FALSE, NULL);
-    m_hStopEvent  = CreateEvent(NULL, TRUE, FALSE, NULL);
+    m_hFlushEvent     = CreateEvent(NULL, FALSE, FALSE, NULL);
+    m_hStopEvent      = CreateEvent(NULL, TRUE, FALSE, NULL);
+    m_hLidClosedEvent = CreateEventW(NULL, TRUE, FALSE, BRAIN_LID_CLOSED_EVENT_NAME);
+    m_hLidWakeEvent   = CreateEventW(NULL, FALSE, FALSE, BRAIN_LID_WAKE_EVENT_NAME);
     if (m_hFlushEvent == NULL || m_hStopEvent == NULL)
     {
         RETAILMSG(1, (L"[LCDGPE] ERROR: Event creation failed\r\n"));
@@ -725,21 +752,34 @@ VOID BrainGPE::FlushFrameToLcd(VOID)
     size_t rowOff = 0;
     size_t copyBytes = 0;
 
-    if (m_poweredOff || m_lcdifBase == NULL ||
+    if (m_poweredOff || IsLidClosed() || m_lcdifBase == NULL ||
         m_dmaBufVa == NULL || m_drawBuf == NULL)
     {
+        if (m_poweredOff || IsLidClosed())
+        {
+            InterlockedExchange(&m_forceFullDirty, 1);
+        }
+        return;
+    }
+
+    EnterCriticalSection(&m_hwCs);
+    if (m_poweredOff || IsLidClosed())
+    {
+        InterlockedExchange(&m_forceFullDirty, 1);
+        LeaveCriticalSection(&m_hwCs);
         return;
     }
 
     if (!EnsureHardwareOwned())
     {
+        LeaveCriticalSection(&m_hwCs);
         return;
     }
 
     /* Yield CPU while waiting for previous DMA frame to complete */
     if (!WaitRunIdleYielding(LCDIF_TIMEOUT_MS))
     {
-        if (!m_poweredOff)
+        if (!m_poweredOff && !IsLidClosed())
         {
             if (m_timeoutLogCount < 8U || (m_timeoutLogCount & 0x3FU) == 0U)
             {
@@ -750,6 +790,7 @@ VOID BrainGPE::FlushFrameToLcd(VOID)
             /* Re-arm dirty flag so unflushed rows are retried on the next wake */
             MarkDirty();
         }
+        LeaveCriticalSection(&m_hwCs);
         return;
     }
 
@@ -776,6 +817,7 @@ VOID BrainGPE::FlushFrameToLcd(VOID)
 
     if (copyBytes == 0)
     {
+        LeaveCriticalSection(&m_hwCs);
         return;
     }
 
@@ -785,9 +827,11 @@ VOID BrainGPE::FlushFrameToLcd(VOID)
         CacheRangeFlush(m_dmaBufVa + rowOff, (DWORD)copyBytes, CACHE_SYNC_WRITEBACK);
     }
 
-    /* Re-check power state immediately before kicking hardware DMA */
-    if (m_poweredOff)
+    /* Re-check power/lid state immediately before kicking hardware DMA */
+    if (m_poweredOff || IsLidClosed())
     {
+        InterlockedExchange(&m_forceFullDirty, 1);
+        LeaveCriticalSection(&m_hwCs);
         return;
     }
 
@@ -815,9 +859,9 @@ VOID BrainGPE::FlushFrameToLcd(VOID)
         RegWr(m_lcdifBase, REG_LCDIF_CTRL1_SET, (0xFU << LCDIF_CTRL1_BYTE_PACK_SHIFT));
         RegWr(m_lcdifBase, REG_LCDIF_CTRL_SET, LCDIF_CTRL_MASTER | LCDIF_CTRL_DATA_SELECT);
 
-        if (!cmdOk || m_poweredOff)
+        if (!cmdOk || m_poweredOff || IsLidClosed())
         {
-            if (!cmdOk && !m_poweredOff)
+            if (!cmdOk && !m_poweredOff && !IsLidClosed())
             {
                 /* Restore lost dirty span and schedule retry */
                 EnterCriticalSection(&m_cs);
@@ -825,6 +869,11 @@ VOID BrainGPE::FlushFrameToLcd(VOID)
                 LeaveCriticalSection(&m_cs);
                 MarkDirty();
             }
+            else
+            {
+                InterlockedExchange(&m_forceFullDirty, 1);
+            }
+            LeaveCriticalSection(&m_hwCs);
             return;
         }
 
@@ -835,6 +884,8 @@ VOID BrainGPE::FlushFrameToLcd(VOID)
         RegWr(m_lcdifBase, REG_LCDIF_CTRL_SET,
               LCDIF_CTRL_MASTER | LCDIF_CTRL_DATA_SELECT | LCDIF_CTRL_RUN);
     }
+
+    LeaveCriticalSection(&m_hwCs);
 }
 
 DWORD WINAPI BrainGPE::RefreshThreadProc(LPVOID lpParam)
@@ -849,13 +900,23 @@ DWORD WINAPI BrainGPE::RefreshThreadProc(LPVOID lpParam)
 
 VOID BrainGPE::RefreshLoop(VOID)
 {
-    HANDLE handles[2];
+    HANDLE handles[3];
+    DWORD handleCount = 2U;
+    BOOL wasLidClosed = FALSE;
+
     handles[0] = m_hStopEvent;
     handles[1] = m_hFlushEvent;
+    if (m_hLidWakeEvent != NULL)
+    {
+        handles[2] = m_hLidWakeEvent;
+        handleCount = 3U;
+    }
 
     for (;;)
     {
-        DWORD waitRes = WaitForMultipleObjects(2, handles, FALSE, REFRESH_WAKE_POLL_MS);
+        DWORD waitRes = WaitForMultipleObjects(handleCount, handles, FALSE, REFRESH_WAKE_POLL_MS);
+        BOOL lidClosed;
+
         if (waitRes == WAIT_OBJECT_0)
         {
             break;
@@ -865,9 +926,26 @@ VOID BrainGPE::RefreshLoop(VOID)
             Sleep(50);
             continue;
         }
-        if (m_poweredOff)
+
+        lidClosed = IsLidClosed();
+
+        if (m_poweredOff || lidClosed)
         {
+            if (lidClosed && !wasLidClosed)
+            {
+                wasLidClosed = TRUE;
+                EnterCriticalSection(&m_hwCs);
+                WaitForNotBusy();
+                LeaveCriticalSection(&m_hwCs);
+            }
             continue;
+        }
+
+        if (wasLidClosed)
+        {
+            wasLidClosed = FALSE;
+            InterlockedExchange(&m_forceFullDirty, 1);
+            InterlockedExchange(&m_dirty, 1);
         }
 
         if (InterlockedExchange(&m_dirty, 0) != 0)
@@ -1353,8 +1431,55 @@ ULONG BrainGPE::DrvEscape(SURFOBJ *pso, ULONG iEsc,
             return 1;
         }
 #endif
+#ifdef SETPOWERMANAGEMENT
+        if (queryEsc == SETPOWERMANAGEMENT)
+        {
+            return 1;
+        }
+#endif
         return GPE::DrvEscape(pso, iEsc, cjIn, pvIn, cjOut, pvOut);
     }
+
+#ifdef SETPOWERMANAGEMENT
+    if (iEsc == SETPOWERMANAGEMENT)
+    {
+        PVIDEO_POWER_MANAGEMENT pVpm;
+        if (pvIn == NULL || cjIn < sizeof(VIDEO_POWER_MANAGEMENT))
+        {
+            SetLastError(ERROR_INVALID_PARAMETER);
+            return (ULONG)-1;
+        }
+        pVpm = (PVIDEO_POWER_MANAGEMENT)pvIn;
+        if (pVpm->Length < sizeof(VIDEO_POWER_MANAGEMENT))
+        {
+            SetLastError(ERROR_INVALID_PARAMETER);
+            return (ULONG)-1;
+        }
+        switch (pVpm->PowerState)
+        {
+        case VideoPowerOn:
+            EnterCriticalSection(&m_hwCs);
+            m_poweredOff = FALSE;
+            LeaveCriticalSection(&m_hwCs);
+            InterlockedExchange(&m_forceFullDirty, 1);
+            MarkDirty();
+            return 1;
+
+        case VideoPowerStandBy:
+        case VideoPowerSuspend:
+        case VideoPowerOff:
+            EnterCriticalSection(&m_hwCs);
+            m_poweredOff = TRUE;
+            WaitForNotBusy();
+            LeaveCriticalSection(&m_hwCs);
+            return 1;
+
+        default:
+            SetLastError(ERROR_INVALID_PARAMETER);
+            return (ULONG)-1;
+        }
+    }
+#endif
 
 #ifdef DRVESC_GETSCREENROTATION
     if (iEsc == DRVESC_GETSCREENROTATION && cjOut >= sizeof(int) && pvOut != NULL)

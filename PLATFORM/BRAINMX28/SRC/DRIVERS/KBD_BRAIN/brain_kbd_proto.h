@@ -1,7 +1,7 @@
 /*
  * MIT License - SHARP Brain CE 6.0 BSP (BRAINMX28)
  *
- * Clean-room PW-SH1 I2C keyboard event decoder and Win32 VK keymap.
+ * Clean-room PW-SH1 I2C keyboard, hinge/lid, and tablet-mode event decoder.
  * Portable C89 so the exact same code runs in kbd_brain.dll and host unit tests.
  */
 
@@ -14,7 +14,14 @@ extern "C" {
 
 #define BRAIN_KBD_MAX_KEYCODE       64U
 #define BRAIN_KBD_MAX_ROLLOVER      3U
+#define BRAIN_KBD_POWER_KEY         0x01U
 #define BRAIN_KBD_SYMBOL_KEY        0x19U
+
+/* PW-SH1 I2C MCU switch event codes (bit7=1, code=(raw>>1)&0x1F, on=((raw&1)==0)) */
+#define BRAIN_SW_TO_TABLET          3U  /* 0x86 ON / 0x87 OFF: unfolding past 180 deg */
+#define BRAIN_SW_USB_VBUS           5U  /* 0x8A ON / 0x8B OFF: USB VBUS detect */
+#define BRAIN_SW_FULLY_TRANSFORMED  6U  /* 0x8C ON / 0x8D OFF: fully closed OR 360 deg tablet */
+#define BRAIN_SW_TO_CLOSED          7U  /* 0x8E ON / 0x8F OFF: folding toward closed */
 
 /* Win32 virtual key codes used by the portable decoder (matches winuser.h) */
 #define BK_VK_NONE                  0x00U
@@ -60,16 +67,31 @@ typedef struct _BRAIN_KBD_ACTION {
 typedef struct _BRAIN_KBD_STATE {
     unsigned char symbolHeld;
     unsigned char lastSwitchRaw;
+    unsigned char closingDir;       /* 1 if last hinge direction was toward closed */
+    unsigned char lidClosed;        /* 1 if lid is fully closed */
+    unsigned char tabletMode;       /* 1 if folded 360 deg into tablet mode */
+    unsigned char usbVbusOn;        /* 1 if MCU reported USB VBUS present */
+    unsigned char keyLockDisabled;  /* 1 if HingeControlEnable=0 (telemetry only, no key block) */
     unsigned char activeVk[BRAIN_KBD_MAX_KEYCODE];
     unsigned int  totalEvents;
     unsigned int  switchEvents;
     unsigned int  ignoredEvents;
+    unsigned int  blockedEvents;    /* key events suppressed while lidClosed/tabletMode */
 } BRAIN_KBD_STATE;
 
 void BrainKbdStateInit(BRAIN_KBD_STATE *st);
 
+/* Emit KEYUP actions for every currently held key and clear symbolHeld.
+ * Returns number of actions written to outActions (0..maxActions). */
+unsigned int BrainKbdReleaseAllKeys(BRAIN_KBD_STATE *st,
+                                    BRAIN_KBD_ACTION *outActions,
+                                    unsigned int maxActions);
+
 /* Decode a single raw event byte (0x00, switch bit7=1, or key press/release).
- * Returns number of Win32 key actions written to outActions (0..2). */
+ * Updates lidClosed / tabletMode / usbVbusOn on switch events, suppresses physical
+ * key presses while lidClosed or tabletMode is active, and releases any held keys
+ * when entering locked state.
+ * Returns number of Win32 key actions written to outActions (0..maxActions). */
 unsigned int BrainKbdDecodeEvent(BRAIN_KBD_STATE *st,
                                  unsigned char rawEvent,
                                  BRAIN_KBD_ACTION *outActions,

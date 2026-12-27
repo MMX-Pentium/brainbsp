@@ -28,6 +28,20 @@
 #endif
 #define IOCTL_BRAIN_READ_RINGLOG \
     CTL_CODE(FILE_DEVICE_HAL, 3102, METHOD_BUFFERED, FILE_ANY_ACCESS)
+#define IOCTL_BRAIN_KBD_GET_HINGE_STATE \
+    CTL_CODE(FILE_DEVICE_KEYBOARD, 3201, METHOD_BUFFERED, FILE_ANY_ACCESS)
+
+typedef struct _BRAIN_HINGE_STATE {
+    DWORD lidClosed;
+    DWORD tabletMode;
+    DWORD usbVbusOn;
+    DWORD hingeControlEnable;
+    DWORD switchEvents;
+    DWORD blockedEvents;
+    BYTE  lastSwitchRaw;
+    BYTE  closingDir;
+    BYTE  reserved[2];
+} BRAIN_HINGE_STATE;
 
 extern BOOL KernelIoControl(DWORD dwIoControlCode, LPVOID lpInBuf, DWORD nInBufSize,
                             LPVOID lpOutBuf, DWORD nOutBufSize, LPDWORD lpBytesReturned);
@@ -537,7 +551,29 @@ static void ShowStorageAndEmmcInfo(void)
               GetFileAttributesW(L"\\InternalFlash"));
     AppendStr(buf, 4096, line);
 
-    AppendStr(buf, 4096, L"=== Kernel Log ([EMMC]) ===\r\n");
+    {
+        HANDLE hKbd = CreateFileW(L"BKB1:", GENERIC_READ | GENERIC_WRITE,
+                                  FILE_SHARE_READ | FILE_SHARE_WRITE,
+                                  NULL, OPEN_EXISTING, 0, NULL);
+        if (hKbd != INVALID_HANDLE_VALUE)
+        {
+            BRAIN_HINGE_STATE hs;
+            DWORD hsRet = 0U;
+            memset(&hs, 0, sizeof(hs));
+            if (DeviceIoControl(hKbd, IOCTL_BRAIN_KBD_GET_HINGE_STATE,
+                                NULL, 0, &hs, sizeof(hs), &hsRet, NULL))
+            {
+                wsprintfW(line, L"[HINGE] en=%lu lid=%lu tab=%lu dir=%u vbus=%lu sw=%lu blk=%lu lastRaw=0x%02X\r\n",
+                          hs.hingeControlEnable, hs.lidClosed, hs.tabletMode,
+                          (UINT)hs.closingDir, hs.usbVbusOn, hs.switchEvents,
+                          hs.blockedEvents, (UINT)hs.lastSwitchRaw);
+                AppendStr(buf, 4096, line);
+            }
+            CloseHandle(hKbd);
+        }
+    }
+
+    AppendStr(buf, 4096, L"=== Kernel Log ([EMMC]/[KBD]/[BKL]) ===\r\n");
     memset(ring, 0, sizeof(ring));
     if (KernelIoControl(IOCTL_BRAIN_READ_RINGLOG, NULL, 0, ring, sizeof(ring) - 1, &cbRet) && cbRet > 0)
     {
@@ -547,7 +583,9 @@ static void ShowStorageAndEmmcInfo(void)
         {
             char *nl = strchr(p, '\n');
             if (nl != NULL) *nl = '\0';
-            if (strstr(p, "[EMMC]") != NULL)
+            if (strstr(p, "[EMMC]") != NULL ||
+                strstr(p, "[KBD]") != NULL ||
+                strstr(p, "[BKL]") != NULL)
             {
                 WCHAR wln[180];
                 int n = MultiByteToWideChar(CP_ACP, 0, p, -1, wln, 178);

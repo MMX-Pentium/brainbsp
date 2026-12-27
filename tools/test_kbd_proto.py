@@ -117,7 +117,85 @@ int main(void)
     cnt = BrainKbdDecodeEvent(&st, 0x09, acts, 4);
     CHECK(cnt == 1 && acts[0].vk == BK_VK_OEM_102 && acts[0].isDown == 1, "Case 8 Sym+S -> VK_OEM_102");
 
-    printf("brain_kbd_proto host unit tests: ALL 8 CASES PASSED\n");
+    /* Case 9: Real PW-SH1 lid close sequence (0x8E -> 0x86 -> 0x8C) releases held keys,
+     * blocks presses, and opens cleanly on (0x8D -> 0x8F -> 0x87) */
+    BrainKbdStateInit(&st);
+    cnt = BrainKbdDecodeEvent(&st, 0x02, acts, 4); /* Q down before closing */
+    CHECK(cnt == 1 && acts[0].vk == 'Q' && acts[0].isDown == 1, "Case 9 Q down");
+    cnt = BrainKbdDecodeEvent(&st, 0x8E, acts, 4); /* SW_TO_CLOSED ON -> closingDir=1 */
+    CHECK(cnt == 0 && st.closingDir == 1 && st.lidClosed == 0, "Case 9 approaching closed");
+    cnt = BrainKbdDecodeEvent(&st, 0x86, acts, 4); /* SW_TO_TABLET ON occurs mid-close: MUST preserve closingDir=1 */
+    CHECK(cnt == 0 && st.closingDir == 1 && st.lidClosed == 0, "Case 9 0x86 preserves closingDir=1");
+    cnt = BrainKbdDecodeEvent(&st, 0x8C, acts, 4); /* SW_FULLY_TRANSFORMED ON -> lidClosed=1, Q auto-released */
+    CHECK(st.lidClosed == 1 && st.tabletMode == 0 && cnt == 1 && acts[0].vk == 'Q' && acts[0].isDown == 0,
+          "Case 9 lid closed releases held Q");
+    cnt = BrainKbdDecodeEvent(&st, 0x8F, acts, 4); /* SW_TO_CLOSED OFF must NOT spuriously open lid */
+    CHECK(cnt == 0 && st.lidClosed == 1, "Case 9 0x8F keeps lidClosed=1");
+    cnt = BrainKbdDecodeEvent(&st, 0x03, acts, 4); /* A down while closed -> blocked */
+    CHECK(cnt == 0 && st.blockedEvents == 1, "Case 9 key blocked while lid closed");
+    cnt = BrainKbdDecodeEvent(&st, 0x8D, acts, 4); /* SW_FULLY_TRANSFORMED OFF -> lid open */
+    CHECK(cnt == 0 && st.lidClosed == 0 && st.tabletMode == 0, "Case 9 lid opened on 0x8D");
+    cnt = BrainKbdDecodeEvent(&st, 0x87, acts, 4); /* SW_TO_TABLET OFF -> clears closingDir=0 */
+    CHECK(cnt == 0 && st.closingDir == 0 && st.lidClosed == 0, "Case 9 0x87 clears closingDir");
+    cnt = BrainKbdDecodeEvent(&st, 0x03, acts, 4); /* A down after opening -> works */
+    CHECK(cnt == 1 && acts[0].vk == 'A' && acts[0].isDown == 1, "Case 9 A works after lid open");
+
+    /* Case 10: 360-deg Tablet mode (after 0x87 clears closingDir, 0x8C enters tabletMode=1; 0x8D resumes) */
+    BrainKbdStateInit(&st);
+    st.closingDir = 1; /* simulate prior close cycle */
+    cnt = BrainKbdDecodeEvent(&st, 0x05, acts, 4); /* LShift held */
+    CHECK(cnt == 1 && acts[0].vk == BK_VK_LSHIFT && acts[0].isDown == 1, "Case 10 LShift down");
+    cnt = BrainKbdDecodeEvent(&st, 0x87, acts, 4); /* SW_TO_TABLET OFF clears closingDir */
+    CHECK(cnt == 0 && st.closingDir == 0 && st.lidClosed == 0, "Case 10 0x87 clears closingDir");
+    cnt = BrainKbdDecodeEvent(&st, 0x8C, acts, 4); /* SW_FULLY_TRANSFORMED ON -> tabletMode=1, LShift released */
+    CHECK(st.tabletMode == 1 && st.lidClosed == 0 && cnt == 1 &&
+          acts[0].vk == BK_VK_LSHIFT && acts[0].isDown == 0, "Case 10 tablet mode releases held LShift");
+    cnt = BrainKbdDecodeEvent(&st, 0x02, acts, 4); /* Q blocked in tablet mode */
+    CHECK(cnt == 0 && st.blockedEvents == 1, "Case 10 Q blocked in tablet mode");
+    cnt = BrainKbdDecodeEvent(&st, 0x8D, acts, 4); /* Unfolded back to clamshell */
+    CHECK(cnt == 0 && st.tabletMode == 0 && st.lidClosed == 0, "Case 10 tablet mode off on 0x8D");
+    cnt = BrainKbdDecodeEvent(&st, 0x02, acts, 4); /* Q resumes */
+    CHECK(cnt == 1 && acts[0].vk == 'Q' && acts[0].isDown == 1, "Case 10 Q resumes after tablet mode");
+
+    /* Case 11: Power key (0x01) failsafe wakes lidClosed=1 without emitting a key */
+    BrainKbdStateInit(&st);
+    (void)BrainKbdDecodeEvent(&st, 0x8E, acts, 4);
+    (void)BrainKbdDecodeEvent(&st, 0x8C, acts, 4);
+    CHECK(st.lidClosed == 1, "Case 11 lid closed");
+    cnt = BrainKbdDecodeEvent(&st, 0x01, acts, 4); /* Power key down */
+    CHECK(cnt == 0 && st.lidClosed == 0, "Case 11 power key failsafe clears lidClosed");
+
+    /* Case 12: USB VBUS switch (0x8A ON / 0x8B OFF) does not disturb lid or tablet state */
+    BrainKbdStateInit(&st);
+    cnt = BrainKbdDecodeEvent(&st, 0x8A, acts, 4);
+    CHECK(cnt == 0 && st.usbVbusOn == 1 && st.lidClosed == 0 && st.tabletMode == 0, "Case 12 USB VBUS ON");
+    cnt = BrainKbdDecodeEvent(&st, 0x8B, acts, 4);
+    CHECK(cnt == 0 && st.usbVbusOn == 0 && st.lidClosed == 0 && st.tabletMode == 0, "Case 12 USB VBUS OFF");
+
+    /* Case 13: Missed 0x8D unfolding from tablet recovers on 0x87 (OFF); bit6=1 switch bytes decoded */
+    BrainKbdStateInit(&st);
+    (void)BrainKbdDecodeEvent(&st, 0x8C, acts, 4); /* enter tabletMode=1 */
+    CHECK(st.tabletMode == 1, "Case 13 tabletMode entered");
+    cnt = BrainKbdDecodeEvent(&st, 0x87, acts, 4); /* SW_TO_TABLET OFF clears tabletMode even if 0x8D dropped */
+    CHECK(cnt == 0 && st.tabletMode == 0 && st.lidClosed == 0, "Case 13 0x87 clears tabletMode");
+    cnt = BrainKbdDecodeEvent(&st, 0xCE, acts, 4); /* bit6=1 variant of SW_TO_CLOSED (code 7, ON) */
+    CHECK(cnt == 0 && st.closingDir == 1, "Case 13 0xCE sets closingDir=1");
+    cnt = BrainKbdDecodeEvent(&st, 0xCC, acts, 4); /* bit6=1 variant of SW_FULLY_TRANSFORMED (code 6, ON) */
+    CHECK(cnt == 0 && st.lidClosed == 1 && st.tabletMode == 0, "Case 13 0xCC sets lidClosed=1");
+    cnt = BrainKbdDecodeEvent(&st, 0xCD, acts, 4); /* bit6=1 variant of SW_FULLY_TRANSFORMED (code 6, OFF) */
+    CHECK(cnt == 0 && st.lidClosed == 0 && st.tabletMode == 0, "Case 13 0xCD clears lidClosed");
+
+    /* Case 14: keyLockDisabled=1 (HingeControlEnable=0) tracks telemetry without blocking keys */
+    BrainKbdStateInit(&st);
+    st.keyLockDisabled = 1;
+    (void)BrainKbdDecodeEvent(&st, 0x8E, acts, 4);
+    (void)BrainKbdDecodeEvent(&st, 0x8C, acts, 4);
+    CHECK(st.lidClosed == 1, "Case 14 telemetry lidClosed=1");
+    cnt = BrainKbdDecodeEvent(&st, 0x02, acts, 4);
+    CHECK(cnt == 1 && acts[0].vk == 'Q' && acts[0].isDown == 1 && st.blockedEvents == 0,
+          "Case 14 Q not blocked when keyLockDisabled=1");
+
+    printf("brain_kbd_proto host unit tests: ALL 14 CASES PASSED\n");
     return 0;
 }
 """
