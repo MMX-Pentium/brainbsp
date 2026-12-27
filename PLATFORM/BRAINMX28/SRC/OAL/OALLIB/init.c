@@ -254,8 +254,13 @@ VOID OEMInit(VOID)
     OALMSG(1, (L"[OAL] Cache L1I=%uB L1D=%uB\r\n",
                g_oalCacheInfo.L1ISize, g_oalCacheInfo.L1DSize));
 
-    /* Always start with a clean RAM filesystem/registry */
+#ifdef BRAIN_PERSISTENT_HIVE
+    /* Preserve persistent Hive-Based Registry on external microSD (\Storage Card\System) */
+    OALMSG(1, (L"[OAL] Persistent SD Hive mode enabled (clean boot skipped)\r\n"));
+#else
+    /* Start with a clean RAM filesystem/registry */
     NKForceCleanBoot();
+#endif
 
     if (!OALIntrInit())
     {

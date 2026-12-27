@@ -6,4 +6,6 @@ DIRS= \
     TOUCH \
     DISPLAY \
     KBD_BRAIN \
-    SDHC
+    SDHC \
+    BATTERY \
+    BACKLIGHT

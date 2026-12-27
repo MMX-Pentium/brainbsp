@@ -53,7 +53,177 @@ IF BSP_SSP2_SDHC
     "Index"=dword:2
 ENDIF
 ; @CESYSGEN ENDIF CE_MODULES_SDBUS
+
+; Read-only i.MX28 PMU Battery & AC/5V monitor (BAT1:, Flags=8 naked MDD entries)
+; @CESYSGEN IF CE_MODULES_BATTDRVR
+IF BSP_NOBATTERY !
+[HKEY_LOCAL_MACHINE\Drivers\BuiltIn\Battery]
+    "Prefix"="BAT"
+    "Dll"="battdrvr.dll"
+    "Flags"=dword:8
+    "Order"=dword:3
+    "PollInterval"=dword:7D0
+    "IClass"="{DD176277-CD34-4980-91EE-67DBEF3D8913}"
+
+; HIVE BOOT SECTION
+[HKEY_LOCAL_MACHINE\System\Events]
+    "SYSTEM/BatteryAPIsReady"="Battery Interface APIs"
+; END HIVE BOOT SECTION
+ENDIF
+; @CESYSGEN ENDIF CE_MODULES_BATTDRVR
+
+; PW-SH1 PWM_0 (AUART1_RX) + GPIO3_5 Backlight driver (BKL1:)
+IF BSP_BRAIN_BACKLIGHT
+[HKEY_LOCAL_MACHINE\Drivers\BuiltIn\Backlight]
+    "Prefix"="BKL"
+    "Dll"="backlight_brain.dll"
+    "Index"=dword:1
+    "Order"=dword:6
+    "IClass"="{A32942B7-920C-486b-B0E6-92A702A99B35}"
+
+[HKEY_CURRENT_USER\ControlPanel\Backlight]
+    "BattBacklightLevel"=dword:C8
+    "ACBacklightLevel"=dword:C8
+    "UseExt"=dword:0
+    "UseBattery"=dword:0
+    "AdvancedCPL"="AdvBacklight"
+    "BatteryTimeout"=dword:3C
+    "ACTimeout"=dword:78
+ENDIF
 ; @CESYSGEN ENDIF CE_MODULES_DEVICE
+
+; Persistent Hive-Based Registry on External microSD (\Storage Card\System\)
+; Active ONLY when SYSGEN_FSREGHIVE + SDBUS + SSP2 SDHC + BSP_BRAIN_SD_HIVE are all set.
+; Internal eMMC (SSP0 / SDHC1) is NEVER registered; AutoFormat/AutoPart remain strictly 0.
+; @CESYSGEN IF FILESYS_FSREGHIVE
+; @CESYSGEN IF CE_MODULES_SDBUS
+IF BSP_SSP2_SDHC
+IF BSP_BRAIN_SD_HIVE
+; HIVE BOOT SECTION
+[HKEY_LOCAL_MACHINE\init\BootVars]
+    "SystemHive"="System\\system.hv"
+    "ProfileDir"="System\\Profile"
+    "DefaultUser"="default"
+    "Flags"=dword:3
+    "RegistryFlags"=dword:1
+
+[HKEY_LOCAL_MACHINE\System\ObjectStore]
+    "DefaultDBVol"="System\\default.vol"
+
+; Prevent volatile RAM ObjectStore from winning Boot Phase 0 MountAsBootable
+; so FSDMGR mounts external microSD (\Storage Card) as the bootable Hive volume.
+[HKEY_LOCAL_MACHINE\System\StorageManager]
+    "PNPWaitIODelay"=dword:1000
+
+[HKEY_LOCAL_MACHINE\System\StorageManager\AutoLoad\ObjectStore]
+    "MountAsBootable"=dword:0
+
+[HKEY_LOCAL_MACHINE\Drivers\BuiltIn\CSPDDK]
+    "Dll"="cspddk.dll"
+    "Order"=dword:0
+    "Flags"=dword:1000
+
+[HKEY_LOCAL_MACHINE\Drivers\Builtin\SDBusDriver]
+    "Order"=dword:15
+    "Dll"="SDBus.dll"
+    "Prefix"="SDC"
+    "ThreadPriority"=dword:64
+    "RequestListDepth"=dword:30
+    "Flags"=dword:11000
+    "IClass"=multi_sz:"{20FA98A8-B298-4b32-8D72-C716AEE2FA84}=%b","{6F40791D-300E-44E4-BC38-E0E63CA8375C}=%b"
+
+[HKEY_LOCAL_MACHINE\Drivers\BuiltIn\SDHC2]
+    "Order"=dword:19
+    "Dll"="sdhc.dll"
+    "Prefix"="SHC"
+    "Index"=dword:2
+    "Flags"=dword:1000
+
+; NOTE: Do NOT set DEVFLAGS_BOOTPHASE_1 (0x1000) on SDMemory_Class keys!
+; They are dynamically activated by SDBusDriver (not Drivers\BuiltIn), so
+; Flags=0x1000 causes devmgr to reject loading SDMemory.dll in Boot Phase 2.
+[HKEY_LOCAL_MACHINE\Drivers\SDCARD\ClientDrivers\Class\SDMemory_Class]
+    "Dll"="SDMemory.dll"
+    "Prefix"="DSK"
+    "BlockTransferSize"=dword:40
+    "Profile"="SDMemory"
+    "IClass"=multi_sz:"{A4E7EDDA-E575-4252-9D6B-4195D48BB865}","{8DD679CE-8AB4-43c8-A14A-EA4963FAA715}"
+
+[HKEY_LOCAL_MACHINE\Drivers\SDCARD\ClientDrivers\Class\SDMemory_Class\High_Capacity]
+    "Dll"="SDMemory.dll"
+    "Prefix"="DSK"
+    "BlockTransferSize"=dword:40
+    "Profile"="SDMemory"
+    "IClass"=multi_sz:"{A4E7EDDA-E575-4252-9D6B-4195D48BB865}","{8DD679CE-8AB4-43c8-A14A-EA4963FAA715}"
+
+[HKEY_LOCAL_MACHINE\System\StorageManager\Profiles\SDMemory]
+    "Name"="SD Memory Card"
+    "Folder"="Storage Card"
+    "PartitionDriver"="mspart.dll"
+    "DefaultFileSystem"="FATFS"
+    "AutoMount"=dword:1
+    "AutoPart"=dword:0
+    "AutoFormat"=dword:0
+    "DisableAutoFormat"=dword:1
+    "DisableFormat"=dword:1
+    "MountAsBootable"=dword:1
+
+[HKEY_LOCAL_MACHINE\System\StorageManager\Profiles\SDMemory\FATFS]
+    "AutoMount"=dword:1
+    "AutoPart"=dword:0
+    "AutoFormat"=dword:0
+    "DisableAutoFormat"=dword:1
+    "DisableFormat"=dword:1
+    "MountAsBootable"=dword:1
+
+[HKEY_LOCAL_MACHINE\System\StorageManager\Profiles\SDMemory\EXFAT]
+    "AutoMount"=dword:1
+    "AutoPart"=dword:0
+    "AutoFormat"=dword:0
+    "DisableAutoFormat"=dword:1
+    "DisableFormat"=dword:1
+    "MountAsBootable"=dword:1
+; END HIVE BOOT SECTION
+ENDIF
+ENDIF
+; @CESYSGEN ENDIF CE_MODULES_SDBUS
+; @CESYSGEN ENDIF FILESYS_FSREGHIVE
+
+; Persistent User Shell Folders under \Storage Card\System (external microSD SSP1)
+; Desktop and Programs remain in \Windows so built-in ROM shortcuts stay visible.
+; @CESYSGEN IF CE_MODULES_SDBUS
+IF BSP_SSP2_SDHC
+IF BSP_BRAIN_SD_USERDIR
+[HKEY_LOCAL_MACHINE\SYSTEM\Explorer\Shell Folders]
+    "My Documents"="\\Storage Card\\System\\My Documents"
+    "Favorites"="\\Storage Card\\System\\Favorites"
+    "Application Data"="\\Storage Card\\System\\Application Data"
+    "Program Files"="\\Storage Card\\System\\Program Files"
+    "Recent"="\\Storage Card\\System\\Recent"
+    "StartUp"="\\Storage Card\\System\\StartUp"
+
+[HKEY_LOCAL_MACHINE\Init]
+    "Launch45"="brain_userdir.exe"
+    "Depend45"=hex:14,00
+; @CESYSGEN IF SHELL_MODULES_EXPLORER
+    "Depend50"=hex:14,00,1e,00,2d,00
+; @CESYSGEN ENDIF SHELL_MODULES_EXPLORER
+ENDIF
+ENDIF
+; @CESYSGEN ENDIF CE_MODULES_SDBUS
+
+; Safe Power Manager Timeouts (prevent unexpected suspend while OEMPowerOff is a stub)
+; @CESYSGEN IF PM_PM_DEFAULT_PDD
+; HIVE BOOT SECTION
+[HKEY_LOCAL_MACHINE\SYSTEM\CurrentControlSet\Control\Power\Timeouts]
+    "ACUserIdle"=dword:0
+    "ACSystemIdle"=dword:0
+    "ACSuspend"=dword:0
+    "BattUserIdle"=dword:0
+    "BattSystemIdle"=dword:0
+    "BattSuspend"=dword:0
+; END HIVE BOOT SECTION
+; @CESYSGEN ENDIF PM_PM_DEFAULT_PDD
 
 ; Storage Manager safety guardrails (defense-in-depth from Day 1)
 [HKEY_LOCAL_MACHINE\System\StorageManager\Profiles\SDMemory]

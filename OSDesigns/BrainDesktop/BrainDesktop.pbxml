@@ -2,9 +2,11 @@
 <Workspace Version="6.0" PlatformName="BrainDesktop" CoreOs="CEBASE" PlatformGuid="b28a1002-5b4a-4e28-8b10-000000000002" xmlns="urn:PBCommon-schema">
   <PBProjectCollection Name="PBProjects" EnforceUniqueItems="True" />
   <FeatureCollection Name="AnchoredFeatures" EnforceUniqueItems="True">
-    <Feature Name="Item" CatalogItemId="Item:MS:sysgen_fsregram" />
+    <Feature Name="Item" CatalogItemId="Item:MS:sysgen_fsreghive" />
     <Feature Name="Item" CatalogItemId="Item:MS:sysgen_fsramrom" />
     <Feature Name="Item" CatalogItemId="Item:MS:sysgen_device" />
+    <Feature Name="Item" CatalogItemId="Item:MS:sysgen_pm" />
+    <Feature Name="Item" CatalogItemId="Item:MS:sysgen_battery" />
     <Feature Name="Item" CatalogItemId="Item:MS:sysgen_standardshell" />
     <Feature Name="Item" CatalogItemId="Item:MS:sysgen_console" />
     <Feature Name="Item" CatalogItemId="Item:MS:sysgen_cmd" />
@@ -50,6 +52,11 @@
         <Entry Name="IMGSDBUS2" Value="1" />
         <Entry Name="BSP_SSP1_SDHC" Value="" />
         <Entry Name="BSP_SSP2_SDHC" Value="1" />
+        <Entry Name="PRJ_ENABLE_FSREGHIVE" Value="1" />
+        <Entry Name="BSP_BRAIN_SD_HIVE" Value="1" />
+        <Entry Name="BSP_BRAIN_SD_USERDIR" Value="1" />
+        <Entry Name="BSP_NOBATTERY" Value="" />
+        <Entry Name="BSP_BRAIN_BACKLIGHT" Value="1" />
         <Entry Name="BSP_BRAIN_BRINGUP_DIAG" Value="" />
         <Entry Name="BSP_BRAIN_M4_TEST" Value="" />
         <Entry Name="BSP_BRAIN_M5_TEST" Value="" />
@@ -89,6 +96,11 @@
         <Entry Name="IMGSDBUS2" Value="1" />
         <Entry Name="BSP_SSP1_SDHC" Value="" />
         <Entry Name="BSP_SSP2_SDHC" Value="1" />
+        <Entry Name="PRJ_ENABLE_FSREGHIVE" Value="1" />
+        <Entry Name="BSP_BRAIN_SD_HIVE" Value="1" />
+        <Entry Name="BSP_BRAIN_SD_USERDIR" Value="1" />
+        <Entry Name="BSP_NOBATTERY" Value="" />
+        <Entry Name="BSP_BRAIN_BACKLIGHT" Value="1" />
         <Entry Name="BSP_BRAIN_BRINGUP_DIAG" Value="" />
         <Entry Name="BSP_BRAIN_M4_TEST" Value="" />
         <Entry Name="BSP_BRAIN_M5_TEST" Value="" />

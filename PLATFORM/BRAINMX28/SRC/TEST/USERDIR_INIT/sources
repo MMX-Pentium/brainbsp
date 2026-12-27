@@ -1,0 +1,19 @@
+!if 0
+MIT License - SHARP Brain CE 6.0 BSP (BRAINMX28)
+Boot-time external microSD \Storage Card\System user folder initializer.
+!endif
+
+!IF "$(BSP_BRAIN_SD_USERDIR)" != "1"
+SKIPBUILD=1
+!ENDIF
+
+TARGETNAME=brain_userdir
+TARGETTYPE=PROGRAM
+RELEASETYPE=PLATFORM
+EXEENTRY=WinMainCRTStartup
+
+TARGETLIBS=\
+    $(_SYSGENSDKROOT)\lib\$(_CPUINDPATH)\coredll.lib
+
+SOURCES=\
+    brain_userdir.c

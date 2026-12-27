@@ -1,0 +1,28 @@
+!if 0
+MIT License - SHARP Brain CE 6.0 BSP (BRAINMX28)
+Clean-room PW-SH1 PWM_0 + GPIO3_5 Backlight stream driver (BKL1:).
+NEVER touches EVK PWM_CHANNEL_2.
+!endif
+
+!IF "$(BSP_BRAIN_BACKLIGHT)" != "1"
+SKIPBUILD=1
+!ENDIF
+
+TARGETNAME=backlight_brain
+TARGETTYPE=DYNLINK
+RELEASETYPE=PLATFORM
+DLLENTRY=_DllMainCRTStartup
+DEFFILE=backlight_brain.def
+
+INCLUDES=\
+    $(_TARGETPLATROOT)\SRC\BOARD\PWSH1; \
+    $(_TARGETPLATROOT)\SRC\INC; \
+    $(INCLUDES)
+
+TARGETLIBS=\
+    $(_SYSGENSDKROOT)\lib\$(_CPUINDPATH)\coredll.lib \
+    $(_SYSGENOAKROOT)\lib\$(_CPUINDPATH)\ceddk.lib \
+    $(_TARGETPLATROOT)\lib\$(_CPUDEPPATH)\cspddk.lib
+
+SOURCES=\
+    backlight_brain.c

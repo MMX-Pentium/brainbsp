@@ -1,0 +1,24 @@
+!if 0
+MIT License - SHARP Brain CE 6.0 BSP (BRAINMX28)
+Clean-room Control Panel Advanced Backlight brightness dialog (AdvBacklight.dll).
+!endif
+
+!IF "$(BSP_BRAIN_BACKLIGHT)" != "1"
+SKIPBUILD=1
+!ENDIF
+
+!IF "$(SYSGEN_CTLPNL)" != "1" && "$(SYSGEN_STANDARDSHELL)" != "1"
+SKIPBUILD=1
+!ENDIF
+
+TARGETNAME=AdvBacklight
+TARGETTYPE=DYNLINK
+RELEASETYPE=PLATFORM
+DLLENTRY=_DllMainCRTStartup
+DEFFILE=advbacklight.def
+
+TARGETLIBS=\
+    $(_SYSGENSDKROOT)\lib\$(_CPUINDPATH)\coredll.lib
+
+SOURCES=\
+    advbacklight.c

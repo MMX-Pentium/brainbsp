@@ -5,7 +5,7 @@
     <Description>MIT-licensed Windows Embedded CE 6.0 BSP for SHARP Brain PW-Sx1 (PW-SH1 reference)</Description>
     <Vendor>BrainBSP Contributors</Vendor>
     <OSVersion>6.00</OSVersion>
-    <FileVersion>0.1</FileVersion>
+    <FileVersion>0.2</FileVersion>
   </FileInformation>
   <Bsp Id="Bsp:BrainBSP:BRAINMX28:ARMV4I">
     <Title>SHARP Brain PW-SH1 iMX28: ARMV4I</Title>
@@ -20,6 +20,10 @@
     <BspItemId>Item:BrainBSP:Lradc:BRAINMX28</BspItemId>
     <BspItemId>Item:BrainBSP:Touch4Wire:BRAINMX28</BspItemId>
     <BspItemId>Item:BrainBSP:ExternalMicroSD:BRAINMX28</BspItemId>
+    <BspItemId>Item:BrainBSP:SdHiveRegistry:BRAINMX28</BspItemId>
+    <BspItemId>Item:BrainBSP:SdUserDirs:BRAINMX28</BspItemId>
+    <BspItemId>Item:BrainBSP:BrainBattery:BRAINMX28</BspItemId>
+    <BspItemId>Item:BrainBSP:BrainBacklight:BRAINMX28</BspItemId>
     <BspItemId>Item:BrainBSP:BringupDiag:BRAINMX28</BspItemId>
     <BspItemId>Item:BrainBSP:M4DispTest:BRAINMX28</BspItemId>
     <BspItemId>Item:BrainBSP:M5InputTest:BRAINMX28</BspItemId>
@@ -121,6 +125,41 @@
     <SupportedCpuId>Cpu:ARMV4I</SupportedCpuId>
     <Module>sdhc.dll</Module>
     <Location>Device Drivers\SD\SD Host</Location>
+  </Item>
+  <Item Id="Item:BrainBSP:SdHiveRegistry:BRAINMX28">
+    <Title>Persistent Hive Registry on External microSD (\Storage Card\System)</Title>
+    <Description>Stores CE 6.0 system.hv, user.hv, and default.vol under \Storage Card\System (requires SYSGEN_FSREGHIVE + SDBUS + SSP2 SDHC; internal eMMC untouched)</Description>
+    <Type>BspSpecific</Type>
+    <Variable>BSP_BRAIN_SD_HIVE</Variable>
+    <SupportedCpuId>Cpu:ARMV4I</SupportedCpuId>
+    <Location>Core OS Services</Location>
+  </Item>
+  <Item Id="Item:BrainBSP:SdUserDirs:BRAINMX28">
+    <Title>Persistent User Shell Folders under \Storage Card\System</Title>
+    <Description>Redirects My Documents, Favorites, Application Data, Program Files, Recent, and StartUp to \Storage Card\System and initializes directories safely at boot</Description>
+    <Type>BspSpecific</Type>
+    <Variable>BSP_BRAIN_SD_USERDIR</Variable>
+    <SupportedCpuId>Cpu:ARMV4I</SupportedCpuId>
+    <Module>brain_userdir.exe</Module>
+    <Location>Core OS Services</Location>
+  </Item>
+  <Item Id="Item:BrainBSP:BrainBattery:BRAINMX28">
+    <Title>PW-SH1 Read-Only PMU Battery and AC/5V Monitor (BAT1:)</Title>
+    <Description>Clean-room read-only battery voltage and 5V/charging monitor using i.MX28 HW_POWER_BATTMONITOR and HW_POWER_STS (zero PMU/LRADC writes)</Description>
+    <Type>BspSpecific</Type>
+    <Variable>!BSP_NOBATTERY</Variable>
+    <SupportedCpuId>Cpu:ARMV4I</SupportedCpuId>
+    <Module>battdrvr.dll</Module>
+    <Location>Device Drivers\Battery</Location>
+  </Item>
+  <Item Id="Item:BrainBSP:BrainBacklight:BRAINMX28">
+    <Title>PW-SH1 PWM_0 Backlight Driver and Control Panel Applet (BKL1:)</Title>
+    <Description>Clean-room PW-SH1 PWM_0 (AUART1_RX) + GPIO3_5 backlight driver with Control Panel brightness applet (AdvBacklight.dll)</Description>
+    <Type>BspSpecific</Type>
+    <Variable>BSP_BRAIN_BACKLIGHT</Variable>
+    <SupportedCpuId>Cpu:ARMV4I</SupportedCpuId>
+    <Module>backlight_brain.dll</Module>
+    <Location>Device Drivers\Backlight</Location>
   </Item>
   <Item Id="Item:BrainBSP:M6SdTest:BRAINMX28">
     <Title>Brain M6 External microSD Verifier</Title>

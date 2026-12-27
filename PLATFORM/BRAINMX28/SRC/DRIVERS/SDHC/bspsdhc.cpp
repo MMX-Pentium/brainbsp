@@ -351,13 +351,18 @@ static BOOL ProbeSsp1Cmd(UINT8 cmd, UINT32 arg, BOOL getResp, BOOL ignoreCrc)
     t0 = GetTickCount();
     for (;;)
     {
-        if ((Ssp1Rd(SSP1_OFF_STATUS) &
-             (BM_SSP_STATUS_BUSY | BM_SSP_STATUS_DATA_BUSY | BM_SSP_STATUS_CMD_BUSY)) == 0U)
+        UINT32 st = Ssp1Rd(SSP1_OFF_STATUS);
+        if ((st & (BM_SSP_STATUS_BUSY | BM_SSP_STATUS_DATA_BUSY | BM_SSP_STATUS_CMD_BUSY)) == 0U)
         {
             break;
         }
         if ((GetTickCount() - t0) >= 25U)
         {
+            /* DAT0 held low (DATA_BUSY) during NAND flash write/erase proves a card is present */
+            if (cmd == 13 && (st & BM_SSP_STATUS_DATA_BUSY) != 0U)
+            {
+                return TRUE;
+            }
             return FALSE;
         }
     }
@@ -412,9 +417,31 @@ static BOOL ProbeSsp1Cmd(UINT8 cmd, UINT32 arg, BOOL getResp, BOOL ignoreCrc)
     return TRUE;
 }
 
+static BOOL IsSdMountBootable(VOID)
+{
+    HKEY hKey = NULL;
+    DWORD val = 0U, cb = sizeof(DWORD), type = 0U;
+    BOOL bootable = FALSE;
+
+    if (RegOpenKeyExW(HKEY_LOCAL_MACHINE,
+                      L"System\\StorageManager\\Profiles\\SDMemory",
+                      0, 0, &hKey) == ERROR_SUCCESS)
+    {
+        if (RegQueryValueExW(hKey, L"MountAsBootable", NULL, &type,
+                             (LPBYTE)&val, &cb) == ERROR_SUCCESS &&
+            type == REG_DWORD && val != 0U)
+        {
+            bootable = TRUE;
+        }
+        RegCloseKey(hKey);
+    }
+    return bootable;
+}
+
 /*
  * Software card-detect polling thread (PW-SH1 has no hardware CD GPIO):
- *   - Mounted  : periodically probes CMD13(RCA) when bus is idle; 2 misses -> eject.
+ *   - Mounted  : periodically probes CMD13(RCA) when bus is idle; 2 misses
+ *                (4 misses when MountAsBootable=1 for SD Hive write safety) -> eject.
  *   - Unmounted: periodically powers slot briefly and probes CMD0 + CMD8/CMD55/CMD1.
  */
 static DWORD WINAPI BrainSdPollThread(LPVOID lpParam)
@@ -422,6 +449,8 @@ static DWORD WINAPI BrainSdPollThread(LPVOID lpParam)
     PSDHC_HARDWARE_CONTEXT pHw = (PSDHC_HARDWARE_CONTEXT)lpParam;
     HANDLE waitHandles[2];
     DWORD missCount = 0U;
+    BOOL mountBootable = IsSdMountBootable();
+    DWORD missThreshold = mountBootable ? 4U : 2U;
 
     if (pHw == NULL || pHw->pHCContext == NULL)
     {
@@ -518,9 +547,9 @@ static DWORD WINAPI BrainSdPollThread(LPVOID lpParam)
             }
             SDHCDReleaseHCLock(pHw->pHCContext);
 
-            if (missCount >= 2U)
+            if (missCount >= missThreshold)
             {
-                RETAILMSG(1, (L"[SDHC] Poll: CMD13 timeout x2 -> microSD removed\r\n"));
+                RETAILMSG(1, (L"[SDHC] Poll: CMD13 timeout x%lu -> microSD removed\r\n", missThreshold));
                 s_cardPresent = 0;
                 s_cardRca = 0U;
                 missCount = 0U;
@@ -708,7 +737,23 @@ extern "C" DWORD BrainShcInit(LPCTSTR pContext)
     }
 
     RETAILMSG(1, (L"[SDHC] Allowing PW-SH1 external microSD (SSP1 / Index=2, 4-bit, hotplug-poll)\r\n"));
-    return SHC_Init(pContext);
+    {
+        DWORD hRet = SHC_Init(pContext);
+        if (hRet != 0U && IsSdMountBootable())
+        {
+            /* In Boot Phase 1 Hive-on-SD mode, wait briefly for async CardDetectThread
+             * + SDBus enumeration (CMD7 RCA capture) before returning from SHC_Init so
+             * SDMemory finishes mounting well inside Boot Phase 1. */
+            DWORD t0 = GetTickCount();
+            while (s_cardRca == 0U && (GetTickCount() - t0) < 1500U)
+            {
+                Sleep(20);
+            }
+            RETAILMSG(1, (L"[SDHC] BootPhase1 wait done: RCA=0x%04X (%lums)\r\n",
+                          (s_cardRca >> 16), (GetTickCount() - t0)));
+        }
+        return hRet;
+    }
 }
 
 static VOID StopPollThread(VOID)

@@ -8,7 +8,7 @@ Internal eMMC (SSP0 / SDHC1 / Index=1) is strictly forbidden and never built.
 SKIPBUILD=1
 !ENDIF
 
-!IF "$(SYSGEN_SDBUS)" == "" && "$(SYSGEN_SD_MEMORY)" == ""
+!IF "$(SYSGEN_SDBUS)" == "" && "$(SYSGEN_SDBUS2)" == "" && "$(SYSGEN_SD_MEMORY)" == ""
 SKIPBUILD=1
 !ENDIF
 

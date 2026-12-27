@@ -1,0 +1,4 @@
+# MIT License - SHARP Brain CE 6.0 BSP (BRAINMX28)
+DIRS= \
+    DRIVER \
+    CTLPNL

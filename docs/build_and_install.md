@@ -1,4 +1,4 @@
-# Build & Installation Guide (`BRAINMX28` v0.1)
+# Build & Installation Guide (`BRAINMX28` v0.2)
 
 This guide covers setting up the build host, clean-deploying the MIT BSP overlay into `C:\WINCE600`, building both `BrainBringup` and `BrainDesktop`, installing `EDSA1EXE.BIN` onto an external microSD card, and recovering to the stock SHARP OS.
 
@@ -66,7 +66,7 @@ python tools\build_bsp.py --design BrainDesktop --config Retail --quick-bsp
 
 ### Optional Diagnostic Verifier Apps
 
-`BrainDesktop` boots cleanly to the Japanese desktop by default in `v0.1`. To enable one of the built-in interactive diagnostic apps on boot (`Launch95` / `Launch96` / `Launch97`), set the corresponding BSP variable to `"1"` in `OSDesigns\BrainDesktop\BrainDesktop.pbxml` (or select it in the Platform Builder Catalog under `Device Drivers\Diagnostics`):
+`BrainDesktop` boots cleanly to the Japanese desktop by default in `v0.2` with persistent Hive-Based Registry and user Shell Folders under `\Storage Card\System\`, hardware RTC, read-only PMU battery monitor, and PWM backlight control. To enable one of the built-in interactive diagnostic apps on boot (`Launch95` / `Launch96` / `Launch97`), set the corresponding BSP variable to `"1"` in `OSDesigns\BrainDesktop\BrainDesktop.pbxml` (or select it in the Platform Builder Catalog under `Device Drivers\Diagnostics`):
 - `BSP_BRAIN_M4_TEST=1` -> `m4_disp_test.exe` (800×480 display geometry/color verifier)
 - `BSP_BRAIN_M5_TEST=1` -> `m5_input_test.exe` (I²C1 keyboard, touch pad, IME 3.1, calibration verifier)
 - `BSP_BRAIN_M6_TEST=1` -> `m6_sd_test.exe` (external microSD store isolation, read/write, and OAL ring log verifier)
@@ -74,7 +74,7 @@ python tools\build_bsp.py --design BrainDesktop --config Retail --quick-bsp
 ### Building Custom OS Designs in Visual Studio 2005 Platform Builder GUI
 
 You can also create a new OS Design directly from Visual Studio 2005 (`File -> New -> Project -> Platform Builder for CE 6.0 -> OS Design`) and select **`SHARP Brain PW-SH1 iMX28: ARMV4I`**:
-- PW-SH1 hardware drivers (`CPU 454.7 MHz`, 800×480 LCD, I²C1 keyboard, 4-wire touch + bezel keys, external microSD `SSP1`) are enabled by default in `BRAINMX28.bat` (`SDHC` and `TOUCH` automatically skip building if `SYSGEN_SDBUS`/`SYSGEN_SD_MEMORY` or `SYSGEN_TOUCH` are not in your OS Design; for headless designs without Display, set `BSP_NODISPLAY=1`).
+- PW-SH1 hardware drivers (`CPU 454.7 MHz`, 800×480 LCD, I²C1 keyboard, 4-wire touch + bezel keys, external microSD `SSP1`, read-only PMU battery monitor, PWM_0 backlight) are enabled by default in `BRAINMX28.bat` (`SDHC`, `TOUCH`, `BATTERY`, and `AdvBacklight` automatically skip building if their corresponding `SYSGEN_*` items are not in your OS Design; for headless designs without Display, set `BSP_NODISPLAY=1`).
 - For smaller Release images, unchecking `Enable KITL (no IMGNOKITL)` and `Enable Kernel Debugger (no IMGNODEBUGGER)` in `Project Properties -> Configuration Properties -> Build Options` is recommended (a safe no-op `kitl.dll` stub is also built so default VS2005 GUI builds succeed out of the box).
 - After VS2005 builds `nk.bin` (which uses cached VA `0x80200000`), convert and validate it for PW-SH1 stock EBOOT (`0xA0200000`) using:
   ```powershell

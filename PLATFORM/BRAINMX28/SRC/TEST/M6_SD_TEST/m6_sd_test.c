@@ -205,7 +205,10 @@ static void AppendRingLog(void)
              LineHasSubstrI(p, "SDMEM") || LineHasSubstrI(p, "SSP") ||
              LineHasSubstrI(p, "SHC") || LineHasSubstrI(p, "DDKCLOCK") ||
              LineHasSubstrI(p, "APBH") || LineHasSubstrI(p, "ERROR") ||
-             LineHasSubstrI(p, "FAIL")))
+             LineHasSubstrI(p, "FAIL") || LineHasSubstrI(p, "USERDIR") ||
+             LineHasSubstrI(p, "HIVE") || LineHasSubstrI(p, "BOOT") ||
+             LineHasSubstrI(p, "BATT") || LineHasSubstrI(p, "BKL") ||
+             LineHasSubstrI(p, "RTC") || LineHasSubstrI(p, "FSD")))
         {
             int j = 0;
             while (p[j] != '\0' && j < 210)
@@ -277,6 +280,9 @@ static void ScanStorageAndFiles(void)
     }
 
     attrs = GetFileAttributesW(L"\\Storage Card");
+    wsprintfW(line, L"[ATTR] \\Storage Card=0x%08lX  \\Storage Card2=0x%08lX\r\n",
+              attrs, GetFileAttributesW(L"\\Storage Card2"));
+    LogAppend(line);
     if (attrs != 0xFFFFFFFFUL && (attrs & FILE_ATTRIBUTE_DIRECTORY) != 0)
     {
         LogAppend(L"\r\n[DIR] \\Storage Card root entries:\r\n");

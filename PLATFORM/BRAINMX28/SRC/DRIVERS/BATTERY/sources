@@ -1,0 +1,28 @@
+!if 0
+MIT License - SHARP Brain CE 6.0 BSP (BRAINMX28)
+Clean-room read-only Battery & AC/5V monitor PDD for PW-SH1 (i.MX28 PMU).
+Links with standard CE 6.0 battdrvr_mdd.lib; NEVER touches charger/LRADC regs.
+!endif
+
+!IF "$(BSP_NOBATTERY)" == "1"
+SKIPBUILD=1
+!ENDIF
+
+!IF "$(SYSGEN_BATTERY)" != "1"
+SKIPBUILD=1
+!ENDIF
+
+TARGETNAME=battdrvr
+TARGETTYPE=DYNLINK
+RELEASETYPE=PLATFORM
+DEFFILE=battdrvr.def
+
+SOURCELIBS=\
+    $(_COMMONOAKROOT)\lib\$(_CPUINDPATH)\battdrvr_mdd.lib
+
+TARGETLIBS=\
+    $(_SYSGENSDKROOT)\lib\$(_CPUINDPATH)\coredll.lib \
+    $(_SYSGENOAKROOT)\lib\$(_CPUINDPATH)\ceddk.lib
+
+SOURCES=\
+    batt_brain.c

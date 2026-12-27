@@ -1,0 +1,16 @@
+; MIT License - SHARP Brain CE 6.0 BSP (BRAINMX28)
+; Standard CE 6.0 Battery MDD naked stream driver exports (register with Flags=dword:8)
+
+LIBRARY BATTDRVR
+
+EXPORTS
+    Init
+    Deinit
+    Open
+    Close
+    Read
+    Write
+    Seek
+    PowerDown
+    PowerUp
+    IOControl

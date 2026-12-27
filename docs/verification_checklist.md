@@ -1,6 +1,6 @@
-# Verification & Acceptance Checklist (`BRAINMX28` v0.1)
+# Verification & Acceptance Checklist (`BRAINMX28` v0.2)
 
-This checklist defines the automated host checks and real-hardware verification criteria for `v0.1` on **SHARP Brain PW-SH1**.
+This checklist defines the automated host checks and real-hardware verification criteria for `v0.2` on **SHARP Brain PW-SH1**.
 
 ---
 
@@ -30,6 +30,10 @@ This checklist defines the automated host checks and real-hardware verification 
 | **M6 (eMMC Isolation)** | `FindFirstStore()` & `HKLM\Drivers\Active` | Exactly **1** store (`DSK1:` / `\Storage Card`) exposed; internal eMMC (`SSP0` / `SDHC1`) completely absent | **PASS** |
 | **M6 (SD Read/Write)** | Full `EDSA1EXE.BIN` read verify + 64 KiB write/readback/delete | 100% consistent `PASS`, matching `FNV32` checksum across repeated runs, clean temp-file cleanup | **PASS** |
 | **M6 (SD Hot-Plug)** | Unplug microSD (~2s) -> Rescan -> Reinsert (~2s) -> Rescan -> R/W | Unmounts cleanly on removal (`NONE detected`), remounts automatically on reinsertion, and passes R/W again | **PASS** |
+| **v0.2 (SD Hive & UserDirs)** | Boot `BrainDesktop` with `SYSGEN_FSREGHIVE=1`, `BSP_BRAIN_SD_HIVE=1`, `BSP_BRAIN_SD_USERDIR=1` | `\Storage Card` mounts in Boot Phase 1 with Storage Card drive icon; `\Storage Card\System\{system.hv, Profile\default\user.hv, My Documents, ...}` created and registry/user files persist across reboot | **PASS** |
+| **v0.2 (HW RTC)** | Set date/time -> cold reboot -> check taskbar clock | `HW_RTC_SECONDS` persists across reboot without touching `HW_RTC_PERSISTENT0` | **PASS** |
+| **v0.2 (Battery `BAT1:`)** | Check taskbar battery/AC status & Power Control Panel | Main 1S Li-Ion battery level and 5V/charging status reported accurately; no bogus backup battery low warning | **PASS** |
+| **v0.2 (Backlight `BKL1:`)** | Adjust brightness via Control Panel Display -> Backlight -> Advanced (`AdvBacklight.dll`) | Smooth live PWM brightness adjustment on `PWM_0` + `GPIO3_5`; setting persists across reboot via SD Hive | **PASS** |
 | **Safety Gate** | Power off -> remove microSD -> Power on | Stock SHARP OS boots normally with internal eMMC intact | **PASS** |
 
 ---

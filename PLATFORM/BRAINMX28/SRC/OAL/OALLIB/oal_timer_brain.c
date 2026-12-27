@@ -26,7 +26,21 @@
 #define BRAIN_TIM0_SPAN_CAP             0x40000000U
 #define BRAIN_RTC_EPOCH_YEAR            2000U
 #define BRAIN_RTC_EPOCH_DOW             6U   /* 2000-01-01 = Saturday */
+#define BRAIN_RTC_MAX_YEAR              2135U
 #define BRAIN_TIMROT_RST_POLL           100000U
+
+/* i.MX28 RTC register offsets (PA 0x80056000) - NEVER touch PERSISTENT0! */
+#define REG_RTC_CTRL                    0x000U
+#define REG_RTC_CTRL_SET                0x004U
+#define REG_RTC_CTRL_CLR                0x008U
+#define REG_RTC_STAT                    0x010U
+#define REG_RTC_SECONDS                 0x030U
+#define RTC_CTRL_SFTRST                 0x80000000U
+#define RTC_CTRL_CLKGATE                0x40000000U
+#define RTC_CTRL_FORCE_UPDATE           0x00000020U  /* bit 5 (bit 4 is WATCHDOGEN!) */
+#define RTC_STAT_NEW_REGS_MASK          0x0000FF00U
+#define RTC_STAT_STALE_REGS_MASK        0x00FF0000U
+#define RTC_SYNC_POLL_MAX               200000U
 
 OAL_TIMER_STATE g_oalTimer;
 PVOID pv_HWregTIMROT = NULL;
@@ -35,9 +49,127 @@ static volatile UINT32 s_tickAnchor = 0U;
 static volatile UINT32 s_remTicks   = 0U;
 static volatile BRAIN_BOOT_STATE *s_bootState = NULL;
 
-/* Software RTC state: seconds since 2000-01-01 00:00:00 at s_rtcMarkMs */
+/* Safe hardware RTC (read/write SECONDS only when already running) + TIMROT fallback */
+static volatile UINT8 *s_rtcBase = NULL;
+static BOOL s_hwRtcReady = FALSE;
 static ULONGLONG s_rtcAnchorSec = 0ULL;
 static UINT32 s_rtcMarkMs = 0U;
+
+static __inline UINT32 RtcRd(UINT32 off)
+{
+    return *(volatile UINT32 *)(s_rtcBase + off);
+}
+
+static __inline VOID RtcWr(UINT32 off, UINT32 val)
+{
+    *(volatile UINT32 *)(s_rtcBase + off) = val;
+}
+
+static BOOL BrainHwRtcReadSec(UINT32 *pSec)
+{
+    UINT32 s1 = 0U, s2 = 0U, tries;
+    if (!s_hwRtcReady || s_rtcBase == NULL || pSec == NULL)
+    {
+        return FALSE;
+    }
+    for (tries = 0U; tries < 16U; tries++)
+    {
+        s1 = RtcRd(REG_RTC_SECONDS);
+        s2 = RtcRd(REG_RTC_SECONDS);
+        if (s1 == s2)
+        {
+            *pSec = s1;
+            return TRUE;
+        }
+    }
+    *pSec = s2;
+    return TRUE;
+}
+
+static BOOL BrainHwRtcWriteSec(UINT32 sec)
+{
+    UINT32 poll;
+    BOOL prevIrq;
+    if (!s_hwRtcReady || s_rtcBase == NULL)
+    {
+        return FALSE;
+    }
+
+    prevIrq = INTERRUPTS_ENABLE(FALSE);
+    for (poll = 0U; poll < RTC_SYNC_POLL_MAX; poll++)
+    {
+        if ((RtcRd(REG_RTC_STAT) & RTC_STAT_NEW_REGS_MASK) == 0U)
+        {
+            break;
+        }
+    }
+    if ((RtcRd(REG_RTC_STAT) & RTC_STAT_NEW_REGS_MASK) != 0U)
+    {
+        INTERRUPTS_ENABLE(prevIrq);
+        return FALSE;
+    }
+
+    RtcWr(REG_RTC_SECONDS, sec);
+    for (poll = 0U; poll < RTC_SYNC_POLL_MAX; poll++)
+    {
+        if ((RtcRd(REG_RTC_STAT) & RTC_STAT_NEW_REGS_MASK) == 0U)
+        {
+            break;
+        }
+    }
+    if ((RtcRd(REG_RTC_STAT) & RTC_STAT_NEW_REGS_MASK) != 0U)
+    {
+        INTERRUPTS_ENABLE(prevIrq);
+        return FALSE;
+    }
+    RtcWr(REG_RTC_CTRL_SET, RTC_CTRL_FORCE_UPDATE);
+    RtcWr(REG_RTC_CTRL_CLR, RTC_CTRL_FORCE_UPDATE);
+    for (poll = 0U; poll < RTC_SYNC_POLL_MAX; poll++)
+    {
+        if ((RtcRd(REG_RTC_STAT) & RTC_STAT_STALE_REGS_MASK) == 0U)
+        {
+            break;
+        }
+    }
+    if ((RtcRd(REG_RTC_STAT) & RTC_STAT_STALE_REGS_MASK) != 0U)
+    {
+        INTERRUPTS_ENABLE(prevIrq);
+        return FALSE;
+    }
+    INTERRUPTS_ENABLE(prevIrq);
+    return TRUE;
+}
+
+static VOID BrainHwRtcProbe(VOID)
+{
+    UINT32 ctrl, stat, sec;
+
+    s_hwRtcReady = FALSE;
+    s_rtcBase = (volatile UINT8 *)OALPAtoUA(CSP_BASE_REG_PA_RTC);
+    if (s_rtcBase == NULL)
+    {
+        return;
+    }
+
+    ctrl = RtcRd(REG_RTC_CTRL);
+    stat = RtcRd(REG_RTC_STAT);
+    if ((ctrl & (RTC_CTRL_SFTRST | RTC_CTRL_CLKGATE)) != 0U)
+    {
+        OALMSG(1, (L"[RTC] HW RTC gated/reset (CTRL=0x%08X), using soft RTC\r\n", ctrl));
+        return;
+    }
+
+    sec = RtcRd(REG_RTC_SECONDS);
+    s_hwRtcReady = TRUE;
+    if (sec >= 86400U)
+    {
+        /* Stock SHARP/CE6 i.MX28 RTC uses 1-based days since 2000-01-01 (day 1 = 86400s) */
+        s_rtcAnchorSec = (ULONGLONG)(sec - 86400U);
+        s_rtcMarkMs    = 0U;
+    }
+    OALMSG(1, (L"[RTC] Safe HW RTC ready (CTRL=0x%08X STAT=0x%08X SEC=%u)\r\n",
+               ctrl, stat, sec));
+}
 
 static const UINT8 s_monthLen[12] = {31,28,31,30,31,30,31,31,30,31,30,31};
 
@@ -230,9 +362,10 @@ BOOL OALTimerInit(UINT32 msecPerSysTick, UINT32 countsPerMSec, UINT32 countsMarg
     BF_CLRn(TIMROT_TIMCTRLn, TIMER0, IRQ);
     BF_WRn(TIMROT_TIMCTRLn, TIMER0, IRQ_EN, TIMER_INTERRUPT_ENABLE);
 
-    /* Default software RTC to 2026-01-01 00:00:00 (26 years from 2000 = 9497 days) */
+    /* Default software RTC to 2026-01-01 00:00:00, then probe live HW RTC (read-only) */
     s_rtcAnchorSec = 9497ULL * 86400ULL;
     s_rtcMarkMs    = 0U;
+    BrainHwRtcProbe();
 
     OALMSG(1, (L"[TIM] TIMROT0 active (12MHz, %u ticks/ms, sysIntr=%u)\r\n",
                countsPerMSec, sysIntr));
@@ -314,10 +447,10 @@ VOID OEMIdle(DWORD idleParam)
     }
 }
 
-/* Software-backed RTC supporting years >= 2000 (compatible with CE6 2006 InitRTC) */
+/* Safe HW RTC (HW_RTC_SECONDS only, NEVER touches PERSISTENT0) with TIMROT fallback */
 BOOL OEMGetRealTime(SYSTEMTIME *pTime)
 {
-    UINT32 nowMs, deltaMs;
+    UINT32 nowMs, deltaMs, hwSec = 0U;
     ULONGLONG sec;
     UINT32 days, yr, mo, mdays;
 
@@ -326,16 +459,25 @@ BOOL OEMGetRealTime(SYSTEMTIME *pTime)
         return FALSE;
     }
 
-    nowMs   = OEMGetTickCount();
-    deltaMs = nowMs - s_rtcMarkMs;
-    sec     = s_rtcAnchorSec + (ULONGLONG)(deltaMs / 1000U);
+    if (BrainHwRtcReadSec(&hwSec) && hwSec >= 86400U)
+    {
+        /* Compatible with CE6/PDK1_9 1-based day offset from 2000-01-01 */
+        sec = (ULONGLONG)(hwSec - 86400U);
+        pTime->wMilliseconds = 0U;
+    }
+    else
+    {
+        nowMs   = OEMGetTickCount();
+        deltaMs = nowMs - s_rtcMarkMs;
+        sec     = s_rtcAnchorSec + (ULONGLONG)(deltaMs / 1000U);
+        pTime->wMilliseconds = (WORD)(deltaMs % 1000U);
+    }
 
-    pTime->wMilliseconds = (WORD)(deltaMs % 1000U);
-    pTime->wSecond       = (WORD)(sec % 60U);
+    pTime->wSecond = (WORD)(sec % 60U);
     sec /= 60U;
-    pTime->wMinute       = (WORD)(sec % 60U);
+    pTime->wMinute = (WORD)(sec % 60U);
     sec /= 60U;
-    pTime->wHour         = (WORD)(sec % 24U);
+    pTime->wHour   = (WORD)(sec % 24U);
     days = (UINT32)(sec / 24U);
 
     pTime->wDayOfWeek = (WORD)((days + BRAIN_RTC_EPOCH_DOW) % 7U);
@@ -373,8 +515,10 @@ BOOL OEMGetRealTime(SYSTEMTIME *pTime)
 BOOL OEMSetRealTime(LPSYSTEMTIME pTime)
 {
     UINT32 yr, mo, days;
+    ULONGLONG newSec;
 
     if (pTime == NULL || pTime->wYear < BRAIN_RTC_EPOCH_YEAR ||
+        pTime->wYear > BRAIN_RTC_MAX_YEAR ||
         pTime->wMonth < 1U || pTime->wMonth > 12U)
     {
         return FALSE;
@@ -399,11 +543,19 @@ BOOL OEMSetRealTime(LPSYSTEMTIME pTime)
     }
     days += (UINT32)(pTime->wDay - 1U);
 
-    s_rtcAnchorSec = ((ULONGLONG)days * 86400ULL) +
-                     ((ULONGLONG)pTime->wHour * 3600ULL) +
-                     ((ULONGLONG)pTime->wMinute * 60ULL) +
-                     (ULONGLONG)pTime->wSecond;
+    newSec = ((ULONGLONG)days * 86400ULL) +
+             ((ULONGLONG)pTime->wHour * 3600ULL) +
+             ((ULONGLONG)pTime->wMinute * 60ULL) +
+             (ULONGLONG)pTime->wSecond;
+
+    s_rtcAnchorSec = newSec;
     s_rtcMarkMs    = OEMGetTickCount();
+
+    /* Persist to HW_RTC_SECONDS (1-based day offset matching stock SHARP/CE6) */
+    if (s_hwRtcReady && (newSec + 86400ULL) <= 0xFFFFFFFFULL)
+    {
+        (void)BrainHwRtcWriteSec((UINT32)(newSec + 86400ULL));
+    }
     return TRUE;
 }
 
@@ -416,6 +568,7 @@ BOOL OEMSetAlarmTime(LPSYSTEMTIME pTime)
 BOOL OALIoCtlHalInitRTC(UINT32 code, VOID *pInpBuffer, UINT32 inpSize,
                         VOID *pOutBuffer, UINT32 outSize, UINT32 *pOutSize)
 {
+    SYSTEMTIME cur;
     UNREFERENCED_PARAMETER(code);
     UNREFERENCED_PARAMETER(pOutBuffer);
     UNREFERENCED_PARAMETER(outSize);
@@ -427,6 +580,19 @@ BOOL OALIoCtlHalInitRTC(UINT32 code, VOID *pInpBuffer, UINT32 inpSize,
     if (pInpBuffer == NULL || inpSize < sizeof(SYSTEMTIME))
     {
         return FALSE;
+    }
+
+    /* Preserve valid persistent hardware RTC time (year >= 2006) across reboots.
+     * Verify HW_RTC_SECONDS directly so the 2026 soft fallback is never mistaken
+     * for a valid hardware clock after cold battery loss. */
+    memset(&cur, 0, sizeof(cur));
+    {
+        UINT32 hwSec = 0U;
+        if (BrainHwRtcReadSec(&hwSec) && hwSec >= 86400U &&
+            OEMGetRealTime(&cur) && cur.wYear >= 2006U && cur.wYear <= BRAIN_RTC_MAX_YEAR)
+        {
+            return TRUE;
+        }
     }
     return OEMSetRealTime((LPSYSTEMTIME)pInpBuffer);
 }
