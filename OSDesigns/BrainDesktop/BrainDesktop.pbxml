@@ -13,7 +13,7 @@
     <Feature Name="Item" CatalogItemId="Item:MS:sysgen_cursor" />
     <Feature Name="Item" CatalogItemId="Item:MS:sysgen_touch" />
     <Feature Name="Item" CatalogItemId="Item:MS:sysgen_kbd_japanese" />
-    <Feature Name="Item" CatalogItemId="Item:MS:sysgen_ac3_font" />
+    <Feature Name="Item" CatalogItemId="Item:MS:sysgen_agfa_font" />
     <Feature Name="Item" CatalogItemId="Item:MS:sysgen_fonts_tahoma_1_08" />
     <Feature Name="Item" CatalogItemId="Item:MS:sysgen_fonts_cour_1_30" />
     <Feature Name="Item" CatalogItemId="Item:MS:sysgen_fonts_msgothic_1_70" />
@@ -40,10 +40,40 @@
     <Feature Name="Item" CatalogItemId="Item:MS:sysgen_audio" />
     <Feature Name="Item" CatalogItemId="Item:MS:sysgen_gdi_alphablend" />
     <Feature Name="Item" CatalogItemId="Item:MS:sysgen_gradfill" />
+    <Feature Name="Item" CatalogItemId="Item:MS:sysgen_wceload" />
+    <Feature Name="Item" CatalogItemId="Item:MS:sysgen_solitare" />
+    <Feature Name="Item" CatalogItemId="Item:MS:sysgen_dotnetv35" />
+    <Feature Name="Item" CatalogItemId="Item:MS:sysgen_inetcpl" />
+    <Feature Name="Item" CatalogItemId="Item:MS:sysgen_ddraw" />
+    <Feature Name="Item" CatalogItemId="Item:MS:sysgen_d3dm" />
+    <Feature Name="Item" CatalogItemId="Item:MS:sysgen_ceplayer" />
+    <Feature Name="Item" CatalogItemId="Item:MS:sysgen_aygshell" />
+    <Feature Name="Item" CatalogItemId="Item:MS:sysgen_xpskin" />
+    <Feature Name="Item" CatalogItemId="Item:MS:SYSGEN_PHYSICSENGINE" />
+    <Feature Name="Item" CatalogItemId="Item:MS:sysgen_freecell" />
+    <Feature Name="Item" CatalogItemId="Item:MS:sysgen_ie" />
+    <Feature Name="Item" CatalogItemId="Item:MS:sysgen_iesample" />
   </FeatureCollection>
   <ConfigurationCollection Name="Configurations" EnforceUniqueItems="False">
-    <Configuration Name="Item" TargetBinFilename="nk.bin" BuildType="Retail" FriendlyName="BRAINMX28 ARMV4I Release">
-      <FeatureCollection Name="BspFeatures" EnforceUniqueItems="True" />
+    <Configuration Name="Item" TargetBinFilename="nk.bin" BuildType="Debug" FriendlyName="SHARP Brain PW-SH1 iMX28 ARMV4I Debug">
+      <FeatureCollection Name="BspFeatures" EnforceUniqueItems="True">
+        <Feature Name="Item" CatalogItemId="Item:BrainBSP:EarlyLcdConsole:BRAINMX28" />
+        <Feature Name="Item" CatalogItemId="Item:BrainBSP:CpuBoost454MHz:BRAINMX28" />
+        <Feature Name="Item" CatalogItemId="Item:BrainBSP:Display8080:BRAINMX28" />
+        <Feature Name="Item" CatalogItemId="Item:BrainBSP:I2CBus2:BRAINMX28" />
+        <Feature Name="Item" CatalogItemId="Item:BrainBSP:BrainKbdI2C:BRAINMX28" />
+        <Feature Name="Item" CatalogItemId="Item:BrainBSP:Touch4Wire:BRAINMX28" />
+        <Feature Name="Item" CatalogItemId="Item:BrainBSP:ExternalMicroSD:BRAINMX28" />
+        <Feature Name="Item" CatalogItemId="Item:BrainBSP:InternalEmmc:BRAINMX28" />
+        <Feature Name="Item" CatalogItemId="Item:BrainBSP:SdHiveRegistry:BRAINMX28" />
+        <Feature Name="Item" CatalogItemId="Item:BrainBSP:SdUserDirs:BRAINMX28" />
+        <Feature Name="Item" CatalogItemId="Item:BrainBSP:BrainBattery:BRAINMX28" />
+        <Feature Name="Item" CatalogItemId="Item:BrainBSP:BrainBacklight:BRAINMX28" />
+        <Feature Name="Item" CatalogItemId="Item:BrainBSP:Usb0Function:BRAINMX28" />
+        <Feature Name="Item" CatalogItemId="Item:BrainBSP:Usb0Host:BRAINMX28" />
+        <Feature Name="Item" CatalogItemId="Item:BrainBSP:UsbAudioUac1:BRAINMX28" />
+        <Feature Name="Item" CatalogItemId="Item:BrainBSP:UsbModeApp:BRAINMX28" />
+      </FeatureCollection>
       <FeatureCollection Name="FeaturesExcludedFromImage" EnforceUniqueItems="True" />
       <BuildOptionCollection Name="BuildOptions" EnforceUniqueItems="True">
         <BuildOption Name="Item" OptionName="IMGEBOOT" OptionValue="False" />
@@ -51,39 +81,10 @@
         <BuildOption Name="Item" OptionName="IMGNODEBUGGER" OptionValue="True" />
         <BuildOption Name="Item" OptionName="IMGNOTALLKMODE" OptionValue="True" />
       </BuildOptionCollection>
-      <StringDictionary Name="EnvironmentVariables">
-        <Entry Name="BSP_NODISPLAY" Value="" />
-        <Entry Name="BSP_BRAIN_CPU_454MHZ" Value="1" />
-        <Entry Name="BSP_BRAIN_DISPLAY_8080" Value="1" />
-        <Entry Name="BSP_I2CBUS2" Value="1" />
-        <Entry Name="BSP_BRAIN_KBD_I2C" Value="1" />
-        <Entry Name="BSP_KEYBD_JPN1" Value="" />
-        <Entry Name="BSP_LRADC" Value="" />
-        <Entry Name="BSP_NOTOUCH" Value="" />
-        <Entry Name="BSP_BRAIN_TOUCH_4WIRE" Value="1" />
-        <Entry Name="BSP_NOKEYPAD" Value="1" />
-        <Entry Name="IMGSDBUS2" Value="1" />
-        <Entry Name="BSP_SSP1_SDHC" Value="" />
-        <Entry Name="BSP_SSP2_SDHC" Value="1" />
-        <Entry Name="BSP_BRAIN_INTERNAL_EMMC" Value="1" />
-        <Entry Name="PRJ_ENABLE_FSREGHIVE" Value="1" />
-        <Entry Name="BSP_BRAIN_SD_HIVE" Value="1" />
-        <Entry Name="BSP_BRAIN_SD_USERDIR" Value="1" />
-        <Entry Name="BSP_NOBATTERY" Value="" />
-        <Entry Name="BSP_BRAIN_BACKLIGHT" Value="1" />
-        <Entry Name="BSP_NOUSB" Value="" />
-        <Entry Name="BSP_USB_HSOTG_CLIENT" Value="1" />
-        <Entry Name="BSP_USB_HSOTG_HOST" Value="1" />
-        <Entry Name="BSP_NOAUDIO" Value="" />
-        <Entry Name="BSP_BRAIN_USBAUDIO" Value="1" />
-        <Entry Name="BSP_BRAIN_USBMODE_APP" Value="1" />
-        <Entry Name="BSP_BRAIN_BRINGUP_DIAG" Value="" />
-        <Entry Name="BSP_BRAIN_M4_TEST" Value="" />
-        <Entry Name="BSP_BRAIN_M5_TEST" Value="" />
-        <Entry Name="BSP_BRAIN_M6_TEST" Value="" />
-      </StringDictionary>
+      <StringDictionary Name="EnvironmentVariables" />
       <LocaleInfo Name="LocaleInformation" UseStrictLocalization="False" LocalizeTheBuild="True" DefaultLocale="1041">
         <LocaleCollection Name="Locales" EnforceUniqueItems="False">
+          <Locale Name="Item" LCID="1033" DefaultCodePage="1252" DefaultEbcdicCodePage="37" DefaultMacCodePage="10000" DefaultOemCodePage="437" />
           <Locale Name="Item" LCID="1041" DefaultCodePage="932" DefaultEbcdicCodePage="20290" DefaultMacCodePage="10001" DefaultOemCodePage="932" />
         </LocaleCollection>
         <CodePageCollection Name="CodePages" EnforceUniqueItems="False" />
@@ -93,8 +94,25 @@
       <BoardSupportPackage Name="Bsp" PlatformFolder="BRAINMX28" FriendlyName="SHARP Brain PW-SH1 iMX28: ARMV4I" />
       <Cpu Name="Cpu" CpuName="ARMV4I" />
     </Configuration>
-    <Configuration Name="Item" TargetBinFilename="nk.bin" BuildType="Debug" FriendlyName="BRAINMX28 ARMV4I Debug">
-      <FeatureCollection Name="BspFeatures" EnforceUniqueItems="True" />
+    <Configuration Name="Item" TargetBinFilename="nk.bin" BuildType="Retail" FriendlyName="SHARP Brain PW-SH1 iMX28 ARMV4I Release">
+      <FeatureCollection Name="BspFeatures" EnforceUniqueItems="True">
+        <Feature Name="Item" CatalogItemId="Item:BrainBSP:EarlyLcdConsole:BRAINMX28" />
+        <Feature Name="Item" CatalogItemId="Item:BrainBSP:CpuBoost454MHz:BRAINMX28" />
+        <Feature Name="Item" CatalogItemId="Item:BrainBSP:Display8080:BRAINMX28" />
+        <Feature Name="Item" CatalogItemId="Item:BrainBSP:I2CBus2:BRAINMX28" />
+        <Feature Name="Item" CatalogItemId="Item:BrainBSP:BrainKbdI2C:BRAINMX28" />
+        <Feature Name="Item" CatalogItemId="Item:BrainBSP:Touch4Wire:BRAINMX28" />
+        <Feature Name="Item" CatalogItemId="Item:BrainBSP:ExternalMicroSD:BRAINMX28" />
+        <Feature Name="Item" CatalogItemId="Item:BrainBSP:InternalEmmc:BRAINMX28" />
+        <Feature Name="Item" CatalogItemId="Item:BrainBSP:SdHiveRegistry:BRAINMX28" />
+        <Feature Name="Item" CatalogItemId="Item:BrainBSP:SdUserDirs:BRAINMX28" />
+        <Feature Name="Item" CatalogItemId="Item:BrainBSP:BrainBattery:BRAINMX28" />
+        <Feature Name="Item" CatalogItemId="Item:BrainBSP:BrainBacklight:BRAINMX28" />
+        <Feature Name="Item" CatalogItemId="Item:BrainBSP:Usb0Function:BRAINMX28" />
+        <Feature Name="Item" CatalogItemId="Item:BrainBSP:Usb0Host:BRAINMX28" />
+        <Feature Name="Item" CatalogItemId="Item:BrainBSP:UsbAudioUac1:BRAINMX28" />
+        <Feature Name="Item" CatalogItemId="Item:BrainBSP:UsbModeApp:BRAINMX28" />
+      </FeatureCollection>
       <FeatureCollection Name="FeaturesExcludedFromImage" EnforceUniqueItems="True" />
       <BuildOptionCollection Name="BuildOptions" EnforceUniqueItems="True">
         <BuildOption Name="Item" OptionName="IMGEBOOT" OptionValue="False" />
@@ -102,39 +120,10 @@
         <BuildOption Name="Item" OptionName="IMGNODEBUGGER" OptionValue="True" />
         <BuildOption Name="Item" OptionName="IMGNOTALLKMODE" OptionValue="True" />
       </BuildOptionCollection>
-      <StringDictionary Name="EnvironmentVariables">
-        <Entry Name="BSP_NODISPLAY" Value="" />
-        <Entry Name="BSP_BRAIN_CPU_454MHZ" Value="1" />
-        <Entry Name="BSP_BRAIN_DISPLAY_8080" Value="1" />
-        <Entry Name="BSP_I2CBUS2" Value="1" />
-        <Entry Name="BSP_BRAIN_KBD_I2C" Value="1" />
-        <Entry Name="BSP_KEYBD_JPN1" Value="" />
-        <Entry Name="BSP_LRADC" Value="" />
-        <Entry Name="BSP_NOTOUCH" Value="" />
-        <Entry Name="BSP_BRAIN_TOUCH_4WIRE" Value="1" />
-        <Entry Name="BSP_NOKEYPAD" Value="1" />
-        <Entry Name="IMGSDBUS2" Value="1" />
-        <Entry Name="BSP_SSP1_SDHC" Value="" />
-        <Entry Name="BSP_SSP2_SDHC" Value="1" />
-        <Entry Name="BSP_BRAIN_INTERNAL_EMMC" Value="1" />
-        <Entry Name="PRJ_ENABLE_FSREGHIVE" Value="1" />
-        <Entry Name="BSP_BRAIN_SD_HIVE" Value="1" />
-        <Entry Name="BSP_BRAIN_SD_USERDIR" Value="1" />
-        <Entry Name="BSP_NOBATTERY" Value="" />
-        <Entry Name="BSP_BRAIN_BACKLIGHT" Value="1" />
-        <Entry Name="BSP_NOUSB" Value="" />
-        <Entry Name="BSP_USB_HSOTG_CLIENT" Value="1" />
-        <Entry Name="BSP_USB_HSOTG_HOST" Value="1" />
-        <Entry Name="BSP_NOAUDIO" Value="" />
-        <Entry Name="BSP_BRAIN_USBAUDIO" Value="1" />
-        <Entry Name="BSP_BRAIN_USBMODE_APP" Value="1" />
-        <Entry Name="BSP_BRAIN_BRINGUP_DIAG" Value="" />
-        <Entry Name="BSP_BRAIN_M4_TEST" Value="" />
-        <Entry Name="BSP_BRAIN_M5_TEST" Value="" />
-        <Entry Name="BSP_BRAIN_M6_TEST" Value="" />
-      </StringDictionary>
+      <StringDictionary Name="EnvironmentVariables" />
       <LocaleInfo Name="LocaleInformation" UseStrictLocalization="False" LocalizeTheBuild="True" DefaultLocale="1041">
         <LocaleCollection Name="Locales" EnforceUniqueItems="False">
+          <Locale Name="Item" LCID="1033" DefaultCodePage="1252" DefaultEbcdicCodePage="37" DefaultMacCodePage="10000" DefaultOemCodePage="437" />
           <Locale Name="Item" LCID="1041" DefaultCodePage="932" DefaultEbcdicCodePage="20290" DefaultMacCodePage="10001" DefaultOemCodePage="932" />
         </LocaleCollection>
         <CodePageCollection Name="CodePages" EnforceUniqueItems="False" />

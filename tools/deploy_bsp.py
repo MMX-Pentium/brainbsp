@@ -238,7 +238,7 @@ def sync_osdesigns(src_osdesigns: Path, dst_osdesigns: Path, clean: bool) -> Lis
                 continue
             rel = path.relative_to(design_dir)
             # Never overwrite Wince600/RelDir caches unless clean requested
-            copy_file(path, dst_dir / rel)
+            copy_file(path, dst_dir / rel, ensure_crlf=True)
         synced.append(design_dir.name)
     return synced
 

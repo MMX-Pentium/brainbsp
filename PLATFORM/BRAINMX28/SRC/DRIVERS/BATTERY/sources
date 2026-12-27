@@ -8,6 +8,10 @@ Links with standard CE 6.0 battdrvr_mdd.lib; NEVER touches charger/LRADC regs.
 SKIPBUILD=1
 !ENDIF
 
+!IF "$(BSP_BRAIN_BATTERY)" != "1"
+SKIPBUILD=1
+!ENDIF
+
 !IF "$(SYSGEN_BATTERY)" != "1"
 SKIPBUILD=1
 !ENDIF

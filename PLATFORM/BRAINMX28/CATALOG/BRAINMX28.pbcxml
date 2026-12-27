@@ -145,6 +145,7 @@
     <Description>Stores CE 6.0 system.hv, user.hv, and default.vol under \Storage Card\System (requires SYSGEN_FSREGHIVE + SDBUS + SSP2 SDHC; internal eMMC untouched)</Description>
     <Type>BspSpecific</Type>
     <Variable>BSP_BRAIN_SD_HIVE</Variable>
+    <Variable>PRJ_ENABLE_FSREGHIVE</Variable>
     <SupportedCpuId>Cpu:ARMV4I</SupportedCpuId>
     <Location>Core OS Services</Location>
   </Item>
@@ -161,7 +162,7 @@
     <Title>PW-SH1 Read-Only PMU Battery and AC/5V Monitor (BAT1:)</Title>
     <Description>Clean-room read-only battery voltage and 5V/charging monitor using i.MX28 HW_POWER_BATTMONITOR and HW_POWER_STS (zero PMU/LRADC writes)</Description>
     <Type>BspSpecific</Type>
-    <Variable>!BSP_NOBATTERY</Variable>
+    <Variable>BSP_BRAIN_BATTERY</Variable>
     <SupportedCpuId>Cpu:ARMV4I</SupportedCpuId>
     <Module>battdrvr.dll</Module>
     <Location>Device Drivers\Battery</Location>

@@ -21,9 +21,35 @@ from pathlib import Path
 from typing import Dict, List, Tuple
 
 PB_NS = {"pb": "urn:PBCommon-schema"}
+CAT_NS = {"cat": "urn:Microsoft.PlatformBuilder/Catalog"}
 
 
-def parse_pbxml(pbxml_path: Path, build_type: str) -> Dict[str, object]:
+def load_bsp_catalog_vars(wince_root: Path, bsp_folder: str) -> Dict[str, List[str]]:
+    """Map BSP catalog item IDs (from PLATFORM/<bsp>/CATALOG/*.pbcxml) to their Variable names."""
+    mapping: Dict[str, List[str]] = {}
+    cat_dir = wince_root / "PLATFORM" / bsp_folder / "CATALOG"
+    if not cat_dir.exists():
+        return mapping
+    for pbc in sorted(cat_dir.glob("*.pbcxml")):
+        try:
+            tree = ET.parse(pbc)
+        except ET.ParseError:
+            continue
+        for item in tree.getroot().findall(".//cat:Item", CAT_NS):
+            cid = item.attrib.get("Id", "")
+            if not cid:
+                continue
+            vars_list = [
+                v.text.strip()
+                for v in item.findall("cat:Variable", CAT_NS)
+                if v.text and v.text.strip()
+            ]
+            if vars_list:
+                mapping[cid] = vars_list
+    return mapping
+
+
+def parse_pbxml(pbxml_path: Path, build_type: str, wince_root: Path) -> Dict[str, object]:
     tree = ET.parse(pbxml_path)
     root = tree.getroot()
     platform_name = root.attrib["PlatformName"]
@@ -62,11 +88,23 @@ def parse_pbxml(pbxml_path: Path, build_type: str) -> Dict[str, object]:
             build_opts[name] = val
 
     env_vars: Dict[str, str] = dict(extra_img_vars)
+
+    # Expand BSP Catalog items selected in BspFeatures (matches VS2005 PBXmlUtils behavior)
+    bsp_cat_vars = load_bsp_catalog_vars(wince_root, bsp_folder)
+    for feat in target_cfg.findall("pb:FeatureCollection[@Name='BspFeatures']/pb:Feature", PB_NS):
+        cid = feat.attrib.get("CatalogItemId", "")
+        if cid in bsp_cat_vars:
+            for var_name in bsp_cat_vars[cid]:
+                env_vars[var_name] = "1"
+
     env_dict = target_cfg.find("pb:StringDictionary[@Name='EnvironmentVariables']", PB_NS)
     if env_dict is not None:
         for item in env_dict:
             k = item.attrib.get("Key") or item.attrib.get("Name")
-            v = item.attrib.get("Value", "")
+            if item.text is not None:
+                v = item.text.strip()
+            else:
+                v = item.attrib.get("Value", "")
             if k:
                 env_vars[k] = v
 
@@ -252,7 +290,7 @@ def main() -> int:
     if not pbxml_path.exists():
         raise RuntimeError(f"OSDesign .pbxml not found: {pbxml_path}")
 
-    cfg = parse_pbxml(pbxml_path, args.config)
+    cfg = parse_pbxml(pbxml_path, args.config, wince_root)
     bsp_folder = str(cfg["bsp_folder"])
     cpu = str(cfg["cpu"])
     rel_suffix = "Debug" if args.config == "Debug" else "Release"

@@ -52,7 +52,7 @@ On 64-bit Windows, Platform Builder's AnyCPU `pbxmlutils.exe` fails to find 32-b
 # Minimal kernel / OAL bringup image (~1.3 MiB)
 python tools\build_bsp.py --design BrainBringup --config Retail
 
-# Full Japanese desktop + input + external microSD + USB + ActiveSync image (~13.6 MiB)
+# Full Japanese desktop + input + external microSD + USB + ActiveSync + IE/.NET CF 3.5 image (~27 MiB)
 python tools\build_bsp.py --design BrainDesktop --config Retail
 ```
 
@@ -71,14 +71,15 @@ python tools\build_bsp.py --design BrainDesktop --config Retail --quick-bsp
 - `BSP_BRAIN_M5_TEST=1` -> `m5_input_test.exe` (I²C1 keyboard, touch pad, IME 3.1, calibration verifier)
 - `BSP_BRAIN_M6_TEST=1` -> `m6_sd_test.exe` (external microSD store isolation, read/write, and OAL ring log verifier)
 
-### Building Custom OS Designs in Visual Studio 2005 Platform Builder GUI
+### Editing & Building OS Designs in Visual Studio 2005 Platform Builder GUI
 
-You can also create a new OS Design directly from Visual Studio 2005 (`File -> New -> Project -> Platform Builder for CE 6.0 -> OS Design`) and select **`SHARP Brain PW-SH1 iMX28: ARMV4I`**:
-- PW-SH1 hardware drivers (`CPU 454.7 MHz`, 800×480 LCD, I²C1 keyboard, 4-wire touch + bezel keys, external microSD `SSP1`, read-only PMU battery monitor, PWM_0 backlight) are enabled by default in `BRAINMX28.bat` (`SDHC`, `TOUCH`, `BATTERY`, and `AdvBacklight` automatically skip building if their corresponding `SYSGEN_*` items are not in your OS Design; for headless designs without Display, set `BSP_NODISPLAY=1`).
+After running `tools\deploy_bsp.py`, you can open and customize `C:\WINCE600\OSDesigns\BrainDesktop\BrainDesktop.sln` (or `BrainBringup.sln`) directly in Visual Studio 2005 Platform Builder:
+- Select configuration **`SHARP Brain PW-SH1 iMX28 ARMV4I Release`** (or `Debug`) and toggle OS/BSP features directly in **Catalog Items View** (`Third Party -> BSP -> SHARP Brain PW-SH1 iMX28: ARMV4I`).
+- When creating a brand-new OS Design via `File -> New -> Project -> Platform Builder for CE 6.0 -> OS Design`, choose **`SHARP Brain PW-SH1 iMX28: ARMV4I`** and check the desired PW-SH1 drivers under `Third Party -> BSP -> SHARP Brain PW-SH1 iMX28: ARMV4I` in Catalog Items View (`BRAINMX28.bat` keeps hardware safety guards enabled while leaving individual BSP drivers toggleable via the Catalog).
 - For smaller Release images, unchecking `Enable KITL (no IMGNOKITL)` and `Enable Kernel Debugger (no IMGNODEBUGGER)` in `Project Properties -> Configuration Properties -> Build Options` is recommended (a safe no-op `kitl.dll` stub is also built so default VS2005 GUI builds succeed out of the box).
 - After VS2005 builds `nk.bin` (which uses cached VA `0x80200000`), convert and validate it for PW-SH1 stock EBOOT (`0xA0200000`) using:
   ```powershell
-  python tools\check_nkbin.py <RelDir>\nk.bin --rebase-va 0xA0200000 --emit-sd <out_dir>
+  python tools\check_nkbin.py <RelDir>\nk.bin --shift-uncached --out <out_dir>\EDSA1EXE.BIN
   ```
 
 ---

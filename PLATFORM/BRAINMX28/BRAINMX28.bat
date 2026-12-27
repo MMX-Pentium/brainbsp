@@ -1,45 +1,47 @@
 @REM MIT License - SHARP Brain CE 6.0 BSP (BRAINMX28)
-@REM Default BSP feature flags for PW-SH1 (used by new VS2005 GUI OS Designs and BrainDesktop).
-@REM Headless/bringup profiles (e.g. BrainBringup) override display/input/SD in their .pbxml.
+@REM Base BSP environment defaults for PW-SH1.
+@REM Toggleable BSP drivers are controlled via Catalog Items (BspFeatures in .pbxml)
+@REM so users can enable/disable them directly from the Visual Studio 2005 GUI.
 
+@REM Mandatory PW-SH1 board identity & hardware safety blocks (EVK drivers disabled)
+set BSP_BRAIN_BOARD_PWSH1=1
 set BSP_NOCSPDDK=
 set BSP_NOKEYPAD=1
 set BSP_NONAND_FMD=1
+set BSP_NONLED=1
+set BSP_NOUPDATETOOL=1
+set BSP_I2CBUS1=
+set BSP_SSP1_SDHC=
+set BSP_KEYBD_JPN1=
+set BSP_LRADC=
+
+@REM Allow optional subsystems to be enabled by Catalog Items
+set BSP_NODISPLAY=
+set BSP_NOTOUCH=
 set BSP_NOAUDIO=
 set BSP_NOBATTERY=
 set BSP_NOUSB=
-set BSP_NONLED=1
-set BSP_NOUPDATETOOL=1
-set BSP_NOTOUCH=
-set BSP_NODISPLAY=
 set PRJ_ENABLE_FSREGHIVE=
 
-@REM Brain PW-SH1 core hardware defaults
-set BSP_BRAIN_BOARD_PWSH1=1
-set BSP_BRAIN_EARLY_LCD=1
-set BSP_BRAIN_CPU_454MHZ=1
-set BSP_BRAIN_DISPLAY_8080=1
-set BSP_BRAIN_BACKLIGHT=1
-set BSP_BRAIN_SD_HIVE=1
-set BSP_BRAIN_SD_USERDIR=1
-set BSP_USB_HSOTG_CLIENT=1
-set BSP_USB_HSOTG_HOST=1
-set BSP_BRAIN_USBAUDIO=1
-set BSP_BRAIN_USBMODE_APP=1
+@REM Catalog-controlled BSP features default to unset here so unchecking them in
+@REM VS2005 Catalog Items View actually disables them.
+set BSP_BRAIN_EARLY_LCD=
+set BSP_BRAIN_CPU_454MHZ=
+set BSP_BRAIN_DISPLAY_8080=
+set BSP_I2CBUS2=
+set BSP_BRAIN_KBD_I2C=
+set BSP_BRAIN_TOUCH_4WIRE=
+set BSP_SSP2_SDHC=
+set BSP_BRAIN_INTERNAL_EMMC=
+set BSP_BRAIN_SD_HIVE=
+set BSP_BRAIN_SD_USERDIR=
+set BSP_BRAIN_BATTERY=
+set BSP_BRAIN_BACKLIGHT=
+set BSP_USB_HSOTG_CLIENT=
+set BSP_USB_HSOTG_HOST=
+set BSP_BRAIN_USBAUDIO=
+set BSP_BRAIN_USBMODE_APP=
 set BSP_BRAIN_BRINGUP_DIAG=
 set BSP_BRAIN_M4_TEST=
 set BSP_BRAIN_M5_TEST=
 set BSP_BRAIN_M6_TEST=
-
-@REM PW-SH1 input peripherals (I2C1 keyboard + 4-wire LRADC touch + bezel keys)
-set BSP_I2CBUS1=
-set BSP_I2CBUS2=1
-set BSP_LRADC=
-set BSP_BRAIN_TOUCH_4WIRE=1
-set BSP_BRAIN_KBD_I2C=1
-set BSP_KEYBD_JPN1=
-
-@REM External microSD (SSP1 / SDHC2) + surface-protected internal eMMC block driver (SSP0 / DSK9: / MountSystem=1)
-set BSP_SSP1_SDHC=
-set BSP_SSP2_SDHC=1
-set BSP_BRAIN_INTERNAL_EMMC=1
